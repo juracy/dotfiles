@@ -8,6 +8,10 @@
 #   - forçando iGPU Intel (sem LIBVA_DRIVER_NAME/__GLX_VENDOR_LIBRARY_NAME): tela preta
 #   - aceleração por hardware desligada: funciona (inviável)
 # Efeito colateral conhecido do X11: tooltips com borda/estilo "bubble" do Chrome.
+#
+# Alternativa: deixar o Chrome principal em Wayland (--ozone-platform=wayland) e assistir à Netflix
+# pelo extra netflix-chrome (extras/netflix-chrome.package: wrapper ~/.local/bin/netflix-chrome e
+# lançador "Netflix"), que usa X11 em um perfil separado.
 --ozone-platform=x11
 --ignore-gpu-blocklist
 --enable-gpu-rasterization
