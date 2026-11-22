@@ -4,5 +4,8 @@
   },
   "dankLauncherKeys": {
     "enabled": true
+  },
+  "claudeCodeUsage": {
+    "enabled": true
   }
 }

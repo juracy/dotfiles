@@ -28,3 +28,4 @@ config.package/.config/yazi/theme.toml*
 config.package/.config/zed/settings_backup.json
 local.package/.local/bin/scripts-menu.zsh
 zsh.package/.local/bin/zsh/personal-*.zsh
+.changelog*
