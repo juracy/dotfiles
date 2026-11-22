@@ -122,9 +122,8 @@ Commit `0309588`:
    - exits silently if the `semsurf` error did not happen on the last suspend;
    - otherwise waits 15 s and looks for processes with `/dev/nvidia*` open at ≥80% user-space CPU with no voluntary
      context switches;
-   - shows a critical notification with the list and two buttons: **Encerrar travados** ("kill hung": `SIGKILL`
-     only on the listed ones) and **Reiniciar Chrome** ("restart Chrome": clean `SIGTERM` and reopen with
-     `--restore-last-session`);
+   - shows a critical notification with the list and the **Kill hung apps** buttons (`SIGKILL` only on the listed
+     ones) and **Restart Chrome** (clean `SIGTERM` and reopen with `--restore-last-session`);
    - never kills anything on its own: kittys with tabs outside tmux are left to the user.
    - Limitation: the Chrome hang does not spin the CPU, so it does not show up in the list. That is why the Chrome
      button is always offered.

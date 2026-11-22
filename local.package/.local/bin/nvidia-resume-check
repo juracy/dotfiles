@@ -45,18 +45,18 @@ sleep "$GRACE"
 
 mapfile -t spinners < <(find_spinners)
 
-body="A NVIDIA perdeu um fence ao suspender. Apps na NVIDIA podem ter travado."
+body="NVIDIA lost a fence while suspending. Apps on the NVIDIA GPU may be hung."
 actions=()
 if (( ${#spinners[@]} )); then
-    body+=$'\n\nTravados (100% CPU, sem resposta):'
+    body+=$'\n\nHung (100% CPU, unresponsive):'
     for s in "${spinners[@]}"; do body+=$'\n'"  • ${s#* } (pid ${s%% *})"; done
-    actions+=(-A kill="Encerrar travados")
+    actions+=(-A kill="Kill hung apps")
 fi
-pgrep -xo chrome >/dev/null && actions+=(-A chrome="Reiniciar Chrome")
-body+=$'\n\nChrome travado: desenha mas ignora teclado/mouse.'
+pgrep -xo chrome >/dev/null && actions+=(-A chrome="Restart Chrome")
+body+=$'\n\nHung Chrome: renders but ignores keyboard/mouse.'
 
 choice=$(notify-send -u critical -a "NVIDIA resume" -i dialog-warning "${actions[@]}" \
-    "Possível travamento após suspensão" "$body")
+    "Possible hang after suspend" "$body")
 
 case $choice in
 kill)
