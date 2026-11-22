@@ -7,6 +7,7 @@
 // custom settings, run the `open default settings` command
 // from the command palette or from `Zed` application menu.
 {
+  "cli_default_open_behavior": "existing_window",
   "project_panel": {
     "dock": "left"
   },
@@ -21,6 +22,9 @@
   },
   "diff_view_style": "split",
   "agent_servers": {
+    "kiro": {
+      "type": "registry"
+    },
     "gemini": {
       "type": "registry"
     },
@@ -107,10 +111,10 @@
     "dock": "right",
     "tool_permissions": {
       "tools": {
-        "copy_path": {
+        "search_web": {
           "default": "allow"
         },
-        "web_search": {
+        "copy_path": {
           "default": "allow"
         },
         "fetch": {
