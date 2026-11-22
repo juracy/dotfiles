@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
 Name=Netflix
-Comment=Netflix (Chrome em X11, para DRM)
+Comment=Netflix (Chrome on X11, for DRM)
 Exec=netflix-chrome
 Icon=netflix-chrome
 StartupWMClass=netflix-chrome

@@ -1,17 +1,17 @@
-# Exemplo — copie para ~/.config/chrome-flags.conf e ajuste por máquina (o real é git-ignored).
-# O launcher do Arch (/usr/bin/google-chrome-stable) ignora linhas iniciadas com "#".
+# Example — copy to ~/.config/chrome-flags.conf and adjust per machine (the real one is git-ignored).
+# The Arch launcher (/usr/bin/google-chrome-stable) ignores lines starting with "#".
 #
-# X11 (XWayland) proposital: em Wayland nativo a Netflix (Widevine/DRM) fica com tela preta
-# nesta máquina (Intel + NVIDIA RTX 3050). Testado em 2026-10-17 (Chrome 155, Hyprland 0.56):
-#   - só --ozone-platform=wayland, sem as demais flags: tela preta
-#   - --disable-features=WaylandOverlayDelegation: tela preta
-#   - forçando iGPU Intel (sem LIBVA_DRIVER_NAME/__GLX_VENDOR_LIBRARY_NAME): tela preta
-#   - aceleração por hardware desligada: funciona (inviável)
-# Efeito colateral conhecido do X11: tooltips com borda/estilo "bubble" do Chrome.
+# X11 (XWayland) on purpose: on native Wayland, Netflix (Widevine/DRM) shows a black screen
+# on this machine (Intel + NVIDIA RTX 3050). Tested on 2026-10-17 (Chrome 155, Hyprland 0.56):
+#   - only --ozone-platform=wayland, without the other flags: black screen
+#   - --disable-features=WaylandOverlayDelegation: black screen
+#   - forcing the Intel iGPU (without LIBVA_DRIVER_NAME/__GLX_VENDOR_LIBRARY_NAME): black screen
+#   - hardware acceleration disabled: works (not viable)
+# Known X11 side effect: Chrome tooltips get a "bubble" style border.
 #
-# Alternativa: deixar o Chrome principal em Wayland (--ozone-platform=wayland) e assistir à Netflix
-# pelo extra netflix-chrome (extras/netflix-chrome.package: wrapper ~/.local/bin/netflix-chrome e
-# lançador "Netflix"), que usa X11 em um perfil separado.
+# Alternative: keep the main Chrome on Wayland (--ozone-platform=wayland) and watch Netflix
+# through the netflix-chrome extra (extras/netflix-chrome.package: ~/.local/bin/netflix-chrome wrapper
+# and "Netflix" launcher), which uses X11 with a separate profile.
 --ozone-platform=x11
 --ignore-gpu-blocklist
 --enable-gpu-rasterization
