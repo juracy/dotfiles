@@ -45,3 +45,5 @@ compinit
 
 # Added by Antigravity CLI installer
 export PATH="/home/juracy/.local/bin:$PATH"
+
+[[ "$TERM_PROGRAM" == "kiro" ]] && . "$(kiro --locate-shell-integration-path zsh)"
