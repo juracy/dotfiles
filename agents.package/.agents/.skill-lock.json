@@ -1,0 +1,51 @@
+{
+  "version": 3,
+  "skills": {
+    "angular-developer": {
+      "source": "angular/skills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/angular/skills.git",
+      "skillPath": "angular-developer/SKILL.md",
+      "skillFolderHash": "4a6a3dee48a34c404121534bd502963bbe4846b4",
+      "installedAt": "2026-07-13T00:24:52.190Z",
+      "updatedAt": "2026-07-13T00:24:52.190Z"
+    },
+    "angular-new-app": {
+      "source": "angular/skills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/angular/skills.git",
+      "skillPath": "angular-new-app/SKILL.md",
+      "skillFolderHash": "031ae4c0797d581045d9139962b3773cf5c11921",
+      "installedAt": "2026-07-13T00:24:52.190Z",
+      "updatedAt": "2026-07-13T00:24:52.190Z"
+    },
+    "find-skills": {
+      "source": "vercel-labs/skills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/vercel-labs/skills.git",
+      "skillPath": "skills/find-skills/SKILL.md",
+      "skillFolderHash": "76a98a285cb0434f3d39e1a873823556330e398b",
+      "installedAt": "2026-07-13T00:25:00.248Z",
+      "updatedAt": "2026-07-13T00:25:00.248Z"
+    }
+  },
+  "dismissed": {
+    "findSkillsPrompt": true
+  },
+  "lastSelectedAgents": [
+    "amp",
+    "antigravity",
+    "antigravity-cli",
+    "cline",
+    "codex",
+    "cursor",
+    "deepagents",
+    "gemini-cli",
+    "github-copilot",
+    "kimi-code-cli",
+    "opencode",
+    "warp",
+    "zed",
+    "claude-code"
+  ]
+}

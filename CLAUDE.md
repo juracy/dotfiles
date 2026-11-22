@@ -18,10 +18,15 @@ Each top-level `*.package` directory is a Stow package: its internal structure m
 - `zsh.package/` — `.zshrc`, `.zshenv`, and `.local/bin/zsh/*.zsh` / `.local/share/zsh` helper scripts sourced from `.zshrc`
 - `local.package/` — `~/.local/*` (non-zsh)
 - `assets.package/` — `~/.assets/*`
+- `claude.package/` — `~/.claude/*` (personal Claude Code skills, e.g. `skills/system-slowness-check`, and `statusline-command.sh`).
+  `~/.claude/settings.json` is **not** stowed: Claude Code rewrites it in place and it holds private
+  `autoMode` rules/environment. `settings.json.sample` keeps only the shareable part (plugins, marketplaces,
+  preferences, statusline) — copy/merge it by hand on a new machine and keep it in sync when prefs change.
+- `agents.package/` — `~/.agents/.skill-lock.json` only (manifest of third-party skills installed via `npx skills`; the skills themselves stay unversioned)
 
 Stow each package from the repo root, e.g.:
 ```
-stow -t "$HOME" config.package home.package zsh.package local.package assets.package
+stow -t "$HOME" config.package home.package zsh.package local.package assets.package claude.package agents.package
 ```
 
 ### Ignore rules and personal/machine-specific overrides
