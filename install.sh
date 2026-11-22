@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
-# Aplica os dotfiles com GNU Stow.
+# Apply the dotfiles with GNU Stow.
 #
-#   - Núcleo: todo diretório *.package na raiz do repo é sempre aplicado.
-#   - Extras: pacotes opcionais em extras/*.package, aplicados só se listados
-#     (um nome por linha, sem o sufixo .package; '#' comenta) no arquivo local
-#     da máquina, fora do repo:
+#   - Core: every *.package directory at the repo root is always stowed.
+#   - Extras: optional packages in extras/*.package, stowed only when listed
+#     (one name per line, without the .package suffix; '#' starts a comment)
+#     in the machine-local file, kept outside the repo:
 #         ${XDG_CONFIG_HOME:-~/.config}/dotfiles/extras
 #
-# Uso: ./install.sh [-n] [-D] [-l]
-#   -n  simulação (não altera nada)
-#   -D  remove (unstow) núcleo + extras listados, em vez de aplicar
-#   -l  lista os extras disponíveis e quais estão habilitados nesta máquina
+# Usage: ./install.sh [-n] [-D] [-l]
+#   -n  dry run (change nothing)
+#   -D  unstow core + listed extras instead of stowing them
+#   -l  list available extras and which ones are enabled on this machine
 
 set -euo pipefail
 
@@ -27,7 +27,7 @@ enabled_extras() {
 list_extras() {
   local enabled name
   enabled=$(enabled_extras)
-  echo "Extras (habilitar em $extras_file):"
+  echo "Extras (enable them in $extras_file):"
   for d in "$repo"/extras/*.package; do
     name=$(basename "$d" .package)
     if grep -qx "$name" <<<"$enabled"; then echo "  [x] $name"; else echo "  [ ] $name"; fi
@@ -45,7 +45,7 @@ done
 
 cd "$repo"
 core=(*.package)
-echo "Núcleo: ${core[*]}"
+echo "Core: ${core[*]}"
 stow "${simulate[@]}" -v "$action" -t "$HOME" "${core[@]}"
 
 mapfile -t extras < <(enabled_extras)
@@ -54,7 +54,7 @@ for name in "${extras[@]}"; do
   if [ -d "extras/$name.package" ]; then
     pkgs+=("$name.package")
   else
-    echo "AVISO: extra '$name' listado em $extras_file não existe em extras/" >&2
+    echo "WARNING: extra '$name' listed in $extras_file does not exist in extras/" >&2
   fi
 done
 
@@ -62,5 +62,5 @@ if [ ${#pkgs[@]} -gt 0 ]; then
   echo "Extras: ${pkgs[*]}"
   stow "${simulate[@]}" -v "$action" -d "$repo/extras" -t "$HOME" "${pkgs[@]}"
 else
-  echo "Extras: nenhum habilitado ($extras_file)"
+  echo "Extras: none enabled ($extras_file)"
 fi

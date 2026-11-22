@@ -1,170 +1,171 @@
-# Apps travando após suspensão: fence perdido no driver NVIDIA
+# Apps hanging after suspend: lost fence in the NVIDIA driver
 
-Investigação de 2026-11-11. Mudanças aplicadas no commit `0309588`.
+Investigation from 2026-11-11. Changes applied in commit `0309588`.
 
-## Resumo
+## Summary
 
-Depois de algumas suspensões, um app que usa a GPU NVIDIA fica travado: o **Chrome** continua desenhando mas
-ignora teclado e mouse, e o **kitty** fica girando a 100% de CPU, às vezes por alguns minutos, às vezes para
-sempre. A causa é um **bug do driver NVIDIA**: ao entrar em suspensão, ele perde um fence de sincronização
-(registra no kernel `Failed to register auto-value-update on pre-wait value for sync FD semaphore surface`), e o
-app que tinha um quadro pendente naquele momento fica esperando para sempre. O app atingido é aleatório.
+After some suspends, an app that uses the NVIDIA GPU hangs: **Chrome** keeps drawing but ignores keyboard and
+mouse, and **kitty** spins at 100% CPU, sometimes for a few minutes, sometimes forever. The cause is an **NVIDIA
+driver bug**: while entering suspend it loses a synchronization fence (the kernel logs `Failed to register
+auto-value-update on pre-wait value for sync FD semaphore surface`), and the app that had a frame pending at that
+moment waits forever. Which app gets hit is random.
 
-Não existe correção nem contorno confiável do lado do Hyprland, do Chrome ou do kitty. Aplicamos uma mitigação
-parcial e uma notificação de recuperação. A solução definitiva é a NVIDIA corrigir o driver ou a tela deixar de
-passar pela NVIDIA (Intel como GPU primária).
+There is no reliable fix or workaround on the Hyprland, Chrome or kitty side. We applied a partial mitigation and a
+recovery notification. The definitive fix is NVIDIA fixing the driver, or the display no longer going through the
+NVIDIA GPU (Intel as the primary GPU).
 
-## Ambiente
+## Environment
 
-| Item | Valor |
+| Item | Value |
 |---|---|
 | Hardware | Dell, Intel Iris Xe (`card1`/`renderD128`) + NVIDIA RTX 3050 Laptop (`card2`/`renderD129`) |
-| BIOS | **dGPU NVIDIA como primária** (escolha antiga por problemas com a Intel como principal) |
+| BIOS | **NVIDIA dGPU as primary** (an old choice due to problems with Intel as primary) |
 | Kernel | `linux 7.2.11-arch1-1` |
 | Driver | `nvidia-open-dkms 615.78.08` |
-| Parâmetros NVIDIA | `UseKernelSuspendNotifiers=1`, `PreserveVideoMemoryAllocations=2`, `DynamicPowerManagement=2` (RTD3), `TemporaryFilePath=/var/tmp` |
-| Serviços `nvidia-suspend/resume/hibernate` | desabilitados (correto no modo de kernel suspend notifiers) |
-| systemd | `10-nvidia-no-freeze-session.conf` (do `nvidia-utils`): `SYSTEMD_SLEEP_FREEZE_USER_SESSIONS=false` |
-| Compositor | Hyprland 0.57.x, config em Lua, NVIDIA como `primary drm`, explicit sync sempre ligado |
-| Shell | Dux Shell 2.1.2 (antigo DankMaterialShell, `dms`) |
-| Suspensão | `s2idle`, `HandleLidSwitch=suspend` |
-| Chrome | 157, `--ozone-platform=wayland`, renderizando na NVIDIA |
+| NVIDIA parameters | `UseKernelSuspendNotifiers=1`, `PreserveVideoMemoryAllocations=2`, `DynamicPowerManagement=2` (RTD3), `TemporaryFilePath=/var/tmp` |
+| `nvidia-suspend/resume/hibernate` services | disabled (correct in kernel suspend notifiers mode) |
+| systemd | `10-nvidia-no-freeze-session.conf` (from `nvidia-utils`): `SYSTEMD_SLEEP_FREEZE_USER_SESSIONS=false` |
+| Compositor | Hyprland 0.57.x, Lua config, NVIDIA as `primary drm`, explicit sync always on |
+| Shell | Dux Shell 2.1.2 (formerly DankMaterialShell, `dms`) |
+| Suspend | `s2idle`, `HandleLidSwitch=suspend` |
+| Chrome | 157, `--ozone-platform=wayland`, rendering on the NVIDIA GPU |
 
-## Sintomas
+## Symptoms
 
-**Chrome** (pior caso):
-- Todas as janelas param de responder a teclado e mouse, inclusive janelas novas.
-- O processo está vivo: janelas novas abertas por comando externo **renderizam**, e pedidos de fechar vindos do
-  Hyprland **funcionam**. Só o input é descartado.
-- Não se recupera sozinho.
+**Chrome** (worst case):
+- Every window stops responding to keyboard and mouse, including new windows.
+- The process is alive: new windows opened by an external command **render**, and close requests coming from
+  Hyprland **work**. Only input is dropped.
+- It does not recover on its own.
 
 **kitty**:
-- A janela congela; a thread principal fica a 100% de CPU em espaço de usuário, com zero syscalls.
-- Às vezes volta depois de alguns minutos, às vezes não volta.
+- The window freezes; the main thread sits at 100% CPU in user space, with zero syscalls.
+- Sometimes it comes back after a few minutes, sometimes it does not.
 
-**Logseq** (Electron) e outros apps funcionaram normalmente nas mesmas suspensões: só trava quem tinha um quadro
-em andamento no instante da suspensão.
+**Logseq** (Electron) and other apps worked normally across the same suspends: only whoever had a frame in flight
+at the moment of suspend hangs.
 
-## Evidências
+## Evidence
 
-### O erro do kernel coincide com os travamentos
+### The kernel error matches the hangs
 
 ```
 kernel: [drm:__nv_drm_semsurf_wait_fence_work_cb [nvidia_drm]] *ERROR* [nvidia-drm] [GPU ID 0x00000100]
         Failed to register auto-value-update on pre-wait value for sync FD semaphore surface
 ```
 
-| Suspensão | Como entrou | Erro `semsurf` | Resultado |
+| Suspend | How it started | `semsurf` error | Result |
 |---|---|---|---|
-| 3 suspensões por idle | idle de 1 h, tela já apagada | não | ok |
-| Uso normal (dia 1) | tampa fechada com o Chrome em uso | sim | Chrome travado até ser encerrado |
-| Uso normal (dia 2) | tampa fechada com o Chrome em uso | sim | Chrome travado até ser encerrado |
-| Teste 1 | tampa fechada, vídeo tocando | não | ok |
-| Teste 2 | tampa fechada | **sim** | — |
-| Teste 3+ | tampa fechada | **sim** | Chrome ok (3 testes), **kitty travado** |
+| 3 idle suspends | 1 h idle, screen already off | no | ok |
+| Normal use (day 1) | lid closed with Chrome in use | yes | Chrome hung until killed |
+| Normal use (day 2) | lid closed with Chrome in use | yes | Chrome hung until killed |
+| Test 1 | lid closed, video playing | no | ok |
+| Test 2 | lid closed | **yes** | — |
+| Test 3+ | lid closed | **yes** | Chrome ok (3 tests), **kitty hung** |
 
-O erro aparece de 1 a 2 s depois de `PM: suspend entry`, ou seja, durante a suspensão dos dispositivos.
+The error shows up 1 to 2 s after `PM: suspend entry`, that is, while devices are being suspended.
 
-### Chrome: vivo, mas descarta input
+### Chrome: alive, but dropping input
 
-Medido com o Chrome travado:
+Measured with Chrome hung:
 
-- A thread principal estava em `poll` e não em deadlock (180 trocas de contexto em 3 s).
-- A fila do socket Wayland do Chrome estava vazia (`Recv-Q=0`): ele lia todos os eventos.
-- `Ctrl+T` sintético (`hl.dsp.send_shortcut`) e teclado virtual (`wtype`) foram ignorados.
-- `hl.dsp.window.close` fechou a janela de teste: eventos Wayland eram processados normalmente.
-- Matar só o GPU process (`--type=gpu-process`) recriou o processo, mas **não** destravou o input.
-- `SIGTERM` no processo principal encerrou tudo de forma ordenada em 2 s.
+- The main thread was in `poll`, not deadlocked (180 context switches in 3 s).
+- Chrome's Wayland socket queue was empty (`Recv-Q=0`): it was reading every event.
+- A synthetic `Ctrl+T` (`hl.dsp.send_shortcut`) and a virtual keyboard (`wtype`) were ignored.
+- `hl.dsp.window.close` closed the test window: Wayland events were being processed normally.
+- Killing only the GPU process (`--type=gpu-process`) recreated the process, but did **not** unblock input.
+- `SIGTERM` on the main process shut everything down cleanly in 2 s.
 
-### kitty: girando sobre um semáforo que nunca muda
+### kitty: spinning on a semaphore that never changes
 
-Em 3 s: user `+299` ticks (100%), sys `+0`, trocas de contexto voluntárias `+0`, com 81 mapeamentos e 20 fds da
-NVIDIA abertos. É o padrão do driver OpenGL da NVIDIA esperando um fence: lê um valor de semáforo em memória
-mapeada até ele mudar. Quem deveria mudar o valor é exatamente o "auto-value-update" que o kernel diz ter falhado.
+In 3 s: user `+299` ticks (100%), sys `+0`, voluntary context switches `+0`, with 81 NVIDIA mappings and 20 NVIDIA
+fds open. This is the pattern of the NVIDIA OpenGL driver waiting on a fence: it reads a semaphore value in mapped
+memory until it changes. What should change the value is exactly the "auto-value-update" the kernel says failed.
 
-## Hipóteses descartadas
+## Discarded hypotheses
 
-| Hipótese | Por que foi descartada |
+| Hypothesis | Why it was discarded |
 |---|---|
-| Troca de quadros entre GPUs (Chrome na NVIDIA, Hyprland na Intel) | O log do Hyprland mostra `card2 (nvidia-drm) becomes primary drm` |
-| Superfície congelada por acquire point de explicit sync | Janelas novas também não recebiam input, mas renderizavam |
-| GPU process do Chrome em deadlock | Recriar o GPU process não resolveu |
-| Keyring travando a thread principal | O keyring estava desbloqueado, e a thread principal estava respondendo |
-| `wl_seat`/input do Hyprland perdido no resume | O Logseq funcionava, e o Chrome processava outros eventos Wayland |
-| Fechar a tampa com a tela acesa | Apagar a tela antes de suspender não impediu o erro no teste 2 |
+| Frame handoff between GPUs (Chrome on NVIDIA, Hyprland on Intel) | The Hyprland log shows `card2 (nvidia-drm) becomes primary drm` |
+| Surface frozen by an explicit sync acquire point | New windows did not get input either, but they rendered |
+| Chrome GPU process deadlocked | Recreating the GPU process did not help |
+| Keyring blocking the main thread | The keyring was unlocked, and the main thread was responsive |
+| Hyprland `wl_seat`/input lost on resume | Logseq worked, and Chrome was processing other Wayland events |
+| Closing the lid with the screen on | Turning the screen off before suspending did not prevent the error in test 2 |
 
-## Causa raiz
+## Root cause
 
-Bug conhecido do driver NVIDIA, sem correção até a data desta investigação. Pelos relatos, ao suspender, o
-callback que registra o auto-update do semáforo é rejeitado porque a GPU já está suspendendo. O driver loga o
-erro e **descarta o pedido sem tentar de novo**. Quem esperava aquele fence (o compositor ou o próprio app) fica
-esperando para sempre.
+A known NVIDIA driver bug, with no fix as of this investigation. According to reports, on suspend the callback
+that registers the semaphore auto-update is rejected because the GPU is already suspending. The driver logs the
+error and **drops the request without retrying**. Whoever was waiting on that fence (the compositor or the app
+itself) waits forever.
 
-- Relatado em vários ramos: 565, 570, 580, 590, 615. Um usuário diz que voltar para o 610.57.04 não resolveu.
-- O Hyprland fechou um relato parecido como "not planned".
-- Pista não confirmada: o lock screen (aqui o do Dux Shell, com relógio animado) é um cliente que está desenhando
-  justamente no momento da suspensão.
+- Reported across several branches: 565, 570, 580, 590, 615. One user says going back to 610.57.04 did not help.
+- Hyprland closed a similar report as "not planned".
+- Unconfirmed lead: the lock screen (here Dux Shell's, with an animated clock) is a client that is drawing right at
+  the moment of suspend.
 
-## O que foi aplicado
+## What was applied
 
 Commit `0309588`:
 
-1. **Idle e lock consolidados no Dux Shell.** O hypridle e o Dux faziam as mesmas coisas em paralelo, e cada
-   lock disparava dois lock screens (o `hyprlock` e o do Dux) mais uma corrida no `pidof hyprlock ||`.
-   - `hypridle.conf` ficou só com o caminho da suspensão: `before_sleep_cmd` apaga a tela e depois chama
-     `loginctl lock-session` (lock do Dux). `inhibit_sleep = 3` segura a suspensão até o lock ser confirmado.
-     Há um listener vazio porque o hypridle reclama de `No rules configured` sem nenhum.
-   - Dux Shell: `lockBeforeSuspend = false`; `batteryMonitorTimeout = 600` e `batterySuspendTimeout = 3600`
-     (antes era o hypridle que apagava a tela e suspendia na bateria).
-2. **`dpms` corrigido.** `hyprctl dispatch dpms on/off` falhava desde a migração da config do Hyprland para Lua
-   (`')' expected near 'on'`). Agora é `hyprctl dispatch 'hl.dsp.dpms({action="on"})'`.
-3. **`~/.local/bin/nvidia-resume-check`**, chamado pelo `after_sleep_cmd`:
-   - sai em silêncio se o erro `semsurf` não ocorreu na última suspensão;
-   - senão, espera 15 s e procura processos com `/dev/nvidia*` aberto que estejam a ≥80% de CPU em espaço de
-     usuário sem nenhuma troca de contexto voluntária;
-   - mostra uma notificação crítica com a lista e os botões **Encerrar travados** (`SIGKILL` só nos listados) e
-     **Reiniciar Chrome** (`SIGTERM` ordenado e reabertura com `--restore-last-session`);
-   - nunca mata nada sozinho: kittys com abas sem tmux ficam por conta do usuário.
-   - Limitação: o travamento do Chrome não gira CPU, então ele não aparece na lista. Por isso o botão do Chrome
-     é sempre oferecido.
+1. **Idle and lock consolidated in Dux Shell.** hypridle and Dux were doing the same things in parallel, and each
+   lock fired two lock screens (`hyprlock` and Dux's) plus a race in `pidof hyprlock ||`.
+   - `hypridle.conf` now only handles the suspend path: `before_sleep_cmd` turns the screen off and then calls
+     `loginctl lock-session` (Dux lock). `inhibit_sleep = 3` holds suspend until the lock is confirmed.
+     There is an empty listener because hypridle complains about `No rules configured` without one.
+   - Dux Shell: `lockBeforeSuspend = false`; `batteryMonitorTimeout = 600` and `batterySuspendTimeout = 3600`
+     (hypridle used to turn the screen off and suspend on battery).
+2. **`dpms` fixed.** `hyprctl dispatch dpms on/off` had been failing since the Hyprland config moved to Lua
+   (`')' expected near 'on'`). It is now `hyprctl dispatch 'hl.dsp.dpms({action="on"})'`.
+3. **`~/.local/bin/nvidia-resume-check`**, called from `after_sleep_cmd`:
+   - exits silently if the `semsurf` error did not happen on the last suspend;
+   - otherwise waits 15 s and looks for processes with `/dev/nvidia*` open at ≥80% user-space CPU with no voluntary
+     context switches;
+   - shows a critical notification with the list and two buttons: **Encerrar travados** ("kill hung": `SIGKILL`
+     only on the listed ones) and **Reiniciar Chrome** ("restart Chrome": clean `SIGTERM` and reopen with
+     `--restore-last-session`);
+   - never kills anything on its own: kittys with tabs outside tmux are left to the user.
+   - Limitation: the Chrome hang does not spin the CPU, so it does not show up in the list. That is why the Chrome
+     button is always offered.
 
-Apagar a tela antes de suspender **reduz** a janela do problema, mas **não evita** (teste 2).
+Turning the screen off before suspending **reduces** the problem window, but **does not prevent** it (test 2).
 
-## Recuperação manual
+## Manual recovery
 
-| App | Como recuperar |
+| App | How to recover |
 |---|---|
-| Chrome | `pkill -TERM -xo chrome` e reabrir: a sessão é salva, ao contrário do `kill -9` |
-| kitty | `kill -9 <pid>` (não atende `SIGTERM`, porque o laço não volta ao event loop); a sessão tmux sobrevive |
-| Outros | Identificar com o próprio `nvidia-resume-check` ou pelo padrão 100% user / 0 syscalls |
+| Chrome | `pkill -TERM -xo chrome` and reopen: the session is saved, unlike with `kill -9` |
+| kitty | `kill -9 <pid>` (it ignores `SIGTERM` because the loop never returns to the event loop); the tmux session survives |
+| Others | Identify them with `nvidia-resume-check` itself or by the 100% user / 0 syscalls pattern |
 
-## Pendências e questões em aberto
+## Open issues and questions
 
-- **Lock extra na suspensão:** no fechamento da tampa, a sessão é travada antes do `sleep 1` do
-  `before_sleep_cmd`. Não é o `lockBeforeSuspend` do Dux (confirmado `false` em tempo de execução). A origem não
-  foi identificada.
-- **Log do Chrome:** `--enable-logging=stderr --vmodule=*/ui/ozone/platform/wayland/*=1` foi usado
-  temporariamente no `~/.config/chrome-flags.conf` (arquivo pessoal) e não produziu nenhuma linha de Wayland.
-  Removido depois que a causa foi atribuída ao driver.
-- **`hyprlock.conf`** não é mais usado e tem um `source = colors.conf` quebrado.
-- **`chrome-flags.conf.sample`** ainda tem `--ozone-platform=x11`, enquanto o arquivo real usa Wayland.
-- O Dux Shell agora define os tempos na tomada: lock em 3 min, tela apagada em 30 min, suspensão em 1h30 (antes,
-  pelo hypridle, eram 2 min / 10 min / 1 h).
+- **Extra lock on suspend:** when the lid closes, the session is locked before the `sleep 1` in
+  `before_sleep_cmd`. It is not Dux's `lockBeforeSuspend` (confirmed `false` at runtime). The source has not been
+  identified.
+- **Chrome logging:** `--enable-logging=stderr --vmodule=*/ui/ozone/platform/wayland/*=1` was temporarily added to
+  `~/.config/chrome-flags.conf` (personal file) and produced no Wayland lines at all. Removed once the cause was
+  attributed to the driver.
+- **`hyprlock.conf`** is no longer used and has a broken `source = colors.conf`.
+- **`chrome-flags.conf.sample`** still has `--ozone-platform=x11`, while the real file uses Wayland.
+- Dux Shell now sets the AC timeouts: lock at 3 min, screen off at 30 min, suspend at 1h30 (previously, via
+  hypridle, they were 2 min / 10 min / 1 h).
 
-## Próximos passos
+## Next steps
 
-1. **Testar a Intel como GPU primária na BIOS.** O bug está no caminho de exibição e sync do `nvidia-drm`. Com a
-   Intel na tela, a NVIDIA fica só para offload. Ponto de atenção: Netflix/Widevine, que já tem wrapper próprio
-   (`netflix-chrome`, X11 e perfil separado).
-2. **Reportar à NVIDIA** com estes dados, principalmente o padrão "erro de auto-value-update na entrada da
-   suspensão" mais "cliente EGL a 100% em espaço de usuário sem syscalls".
-3. **Acompanhar** novas versões do driver e remover a mitigação quando corrigido.
+1. **Try Intel as the primary GPU in the BIOS.** The bug is in the `nvidia-drm` display and sync path. With Intel
+   driving the display, NVIDIA is only used for offload. Watch out for Netflix/Widevine, which already has its own
+   wrapper (the `netflix-chrome` extra: X11 and a separate profile).
+2. **Report to NVIDIA** with this data, especially the pattern "auto-value-update error on suspend entry" plus "EGL
+   client at 100% user space with no syscalls".
+3. **Track** new driver releases and remove the mitigation once fixed.
 
-## Referências
+## References
 
 - [NVIDIA Forums: [BUG] Failed to register auto-value-update on pre-wait value for sync FD semaphore surface](https://forums.developer.nvidia.com/t/bug-failed-to-register-auto-value-update-on-pre-wait-value-for-sync-fd-semaphore-surface/387548)
 - [NVIDIA Forums: 580.178.04: sync-FD auto-update rejected before NVKMS resume completes](https://forums.developer.nvidia.com/t/580-178-04-sync-fd-auto-update-rejected-before-nvkms-resume-completes/385523)
 - [NVIDIA Forums: EGL clients wedge in libnvidia-eglcore or lose their context after S3 resume](https://forums.developer.nvidia.com/t/80-178-04-wayland-egl-clients-wedge-in-libnvidia-eglcore-or-lose-their-context-14-s-after-s3-resume-kde-plasmashell-firefox/384806)
 - [NVIDIA/open-gpu-kernel-modules #1167: Display freezes shortly after resuming from suspend](https://github.com/NVIDIA/open-gpu-kernel-modules/issues/1167)
 - [hyprwm/Hyprland #16356: Compositor IPC dead after s2idle resume](https://github.com/hyprwm/Hyprland/issues/16356)
-- [hypridle v0.1.8 `Hypridle.cpp`](https://github.com/hyprwm/hypridle/blob/v0.1.8/src/core/Hypridle.cpp): `before_sleep_cmd` é disparado sem espera; `inhibit_sleep = 3` libera o inibidor só com o lock confirmado
+- [hypridle v0.1.8 `Hypridle.cpp`](https://github.com/hyprwm/hypridle/blob/v0.1.8/src/core/Hypridle.cpp): `before_sleep_cmd` fires without waiting; `inhibit_sleep = 3` only releases the inhibitor once the lock is confirmed
