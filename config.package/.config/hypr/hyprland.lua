@@ -40,7 +40,7 @@ hl.config({
 		shadow = {
 			enabled = true,
 			range = 30,
-			render_power = 5,
+			render_power = 4,
 			offset = "0 5",
 			color = "rgba(00000070)",
 		},
@@ -55,12 +55,17 @@ hl.config({
 	misc = {
 		disable_hyprland_logo = true,
 		disable_splash_rendering = true,
+		vrr = 1,
 	},
 	dwindle = {
 		preserve_split = true,
 	},
 	master = {
 		mfact = 0.5,
+	},
+	render = {
+		direct_scanout = 0,
+		cm_auto_hdr = 0,
 	},
 })
 
