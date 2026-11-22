@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Netflix
+Comment=Netflix (Chrome em X11, para DRM)
+Exec=netflix-chrome
+Icon=netflix-chrome
+StartupWMClass=netflix-chrome
+Categories=AudioVideo;Video;
+Terminal=false

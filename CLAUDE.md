@@ -18,15 +18,31 @@ Each top-level `*.package` directory is a Stow package: its internal structure m
 - `zsh.package/` — `.zshrc`, `.zshenv`, and `.local/bin/zsh/*.zsh` / `.local/share/zsh` helper scripts sourced from `.zshrc`
 - `local.package/` — `~/.local/*` (non-zsh)
 - `assets.package/` — `~/.assets/*`
-- `claude.package/` — `~/.claude/*` (personal Claude Code skills, e.g. `skills/system-slowness-check`, and `statusline-command.sh`).
-  `~/.claude/settings.json` is **not** stowed: Claude Code rewrites it in place and it holds private
-  `autoMode` rules/environment. `settings.json.sample` keeps only the shareable part (plugins, marketplaces,
-  preferences, statusline) — copy/merge it by hand on a new machine and keep it in sync when prefs change.
-- `agents.package/` — `~/.agents/.skill-lock.json` only (manifest of third-party skills installed via `npx skills`; the skills themselves stay unversioned)
 
-Stow each package from the repo root, e.g.:
+### Extras — opt-in packages (`extras/*.package`)
+
+Niche/personal-taste packages that should **not** be applied by default for someone cloning the repo. Same
+Stow layout, but only applied when listed (one name per line, without `.package`) in the per-machine file
+`~/.config/dotfiles/extras`, which lives outside the repo:
+
+- `extras/netflix-chrome.package/` — `netflix-chrome` wrapper (Chrome app window forced to X11 for Widevine
+  DRM), its `.desktop` launcher and icon.
+- `extras/claude.package/` — `~/.claude/*` (personal Claude Code skills, e.g. `skills/system-slowness-check`,
+  and `statusline-command.sh`). `~/.claude/settings.json` is **not** stowed: Claude Code rewrites it in place
+  and it holds private `autoMode` rules/environment. `settings.json.sample` keeps only the shareable part
+  (plugins, marketplaces, preferences, statusline) — merge it by hand on a new machine.
+- `extras/agents.package/` — `~/.agents/.skill-lock.json` only (manifest of third-party skills installed via
+  `npx skills`; the skills themselves stay unversioned).
+
+New niche configs go into a new `extras/<name>.package/` rather than into a core package.
+
+### Applying
+
+Use `./install.sh` from the repo root: it restows every core `*.package` plus the enabled extras.
+`-n` simulates, `-D` unstows, `-l` lists extras and which are enabled on this machine. Manual equivalent:
 ```
-stow -t "$HOME" config.package home.package zsh.package local.package assets.package claude.package agents.package
+stow -t "$HOME" config.package home.package zsh.package local.package assets.package
+stow -d extras -t "$HOME" netflix-chrome.package claude.package agents.package
 ```
 
 ### Ignore rules and personal/machine-specific overrides

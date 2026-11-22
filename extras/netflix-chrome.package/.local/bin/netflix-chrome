@@ -1,0 +1,13 @@
+#!/bin/sh
+# Netflix em janela de app do Chrome, sempre em X11 (XWayland).
+# Em Wayland nativo o Widevine/DRM dá tela preta nesta máquina (ver ~/.config/chrome-flags.conf.sample).
+# Perfil separado: senão o Chrome principal (Wayland) já aberto "engole" a janela e ignora o X11.
+exec /opt/google/chrome/chrome \
+  --user-data-dir="${XDG_DATA_HOME:-$HOME/.local/share}/netflix-chrome" \
+  --class=netflix-chrome \
+  --app=https://www.netflix.com/browse \
+  --ozone-platform=x11 \
+  --ignore-gpu-blocklist --enable-gpu-rasterization --use-angle=gl --enable-zero-copy \
+  --enable-features=VaapiVideoDecodeLinuxGL,CanvasOopif \
+  --no-first-run --no-default-browser-check \
+  "$@"

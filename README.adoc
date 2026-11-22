@@ -19,6 +19,23 @@ Juracy Filho's Dot Files
 * virtualenv
 * vscode
 
+=== Applying
+
+[source, bash]
+--
+./install.sh      # stows every core *.package (use -n to simulate, -D to remove)
+./install.sh -l   # lists optional extras
+--
+
+Optional packages live in `extras/*.package` and are *not* applied by default. To enable some on a
+machine, list their names (without `.package`), one per line, in `~/.config/dotfiles/extras`:
+
+[source]
+--
+netflix-chrome
+claude
+--
+
 == Customization
 
 === Git
