@@ -3,67 +3,69 @@ name: system-slowness-check
 description: Use when the user says the machine/computer is slow, sluggish, "sloggy", lento, travando, engasgando, fan spinning, high load, or asks which process is eating CPU, RAM, swap, IO or GPU on this Linux (Arch/Hyprland) workstation.
 ---
 
-# Checagem de lentidão da máquina
+# Machine slowness check
 
-## Princípio
+## Principle
 
-Achar **o processo concreto** (e quem é o dono dele: container, unit systemd, editor, navegador)
-antes de sugerir qualquer coisa. Diagnóstico é read-only: **nunca mate, pare ou reinicie nada sem
-o usuário pedir** — apresente os comandos e pergunte.
+Find **the concrete process** (and who owns it: container, systemd unit, editor, browser) before suggesting
+anything. Diagnosis is read-only: **never kill, stop or restart anything unless the user asks** — present the
+commands and ask.
 
-## Passo 1 — snapshot
+## Step 1 — snapshot
 
 ```bash
 bash ~/.claude/skills/system-slowness-check/scripts/check.sh
 ```
 
-O script cobre: load/nproc, PSI, memória/swap, top CPU *atual* (amostra de 2s), top RSS, swap
-por processo, estados D/Z, origem dos top-5 (container docker, unit, cmdline), `docker stats`,
-GPU, temperatura/frequência, discos cheios e units falhando.
+The script covers: load/nproc, PSI, memory/swap, *current* top CPU (2s sample), top RSS, swap per process, D/Z
+states, origin of the top 5 (docker container, unit, cmdline), `docker stats`, GPU, temperature/frequency, full
+disks and failed units.
 
-## Passo 2 — interpretar
+## Step 2 — interpret
 
-| Sinal | Leitura |
+| Signal | Reading |
 |---|---|
-| Um processo ~100% por horas/dias | Um núcleo travado — causa clássica de "levemente lento". Veja a origem. |
-| PSI cpu `some avg10` > 10 | CPU realmente saturada (muitos processos competindo). |
-| PSI memory/io `full avg10` > 5 | Thrashing/IO travando tudo. Cheque swap por processo e estados D. |
-| Swap cheio mas PSI memory ≈ 0 e RAM disponível alta | Páginas frias no swap — **não** é a causa. |
-| `ps %CPU` alto mas `top` baixo | `ps` é média da vida do processo; confie na amostra do `top`. |
-| PID com `container=nome` | Investigue/atue via `docker`, não via `kill`. |
-| Temperatura alta + freq atual << máx | Throttling térmico. |
+| One process at ~100% for hours/days | One pinned core — the classic cause of "slightly slow". Check its origin. |
+| PSI cpu `some avg10` > 10 | CPU really saturated (many processes competing). |
+| PSI memory/io `full avg10` > 5 | Thrashing/IO stalling everything. Check swap per process and D states. |
+| Swap full but PSI memory ≈ 0 and plenty of RAM available | Cold pages in swap — **not** the cause. |
+| High `ps %CPU` but low `top` | `ps` is the process lifetime average; trust the `top` sample. |
+| PID with `container=name` | Investigate/act through `docker`, not `kill`. |
+| High temperature + current freq << max | Thermal throttling. |
 
-## Passo 3 — atribuir a causa
+## Step 3 — attribute the cause
 
-Para o suspeito, descubra **por que** ele consome, não só que consome:
+For the suspect, find out **why** it consumes, not just that it does:
 
-- Dev servers (Django `runserver`/`runserver_plus`, Werkzeug, nodemon, vite, webpack) a ~100% ociosos
-  → autoreloader fazendo *stat polling* (comum em container, varrendo `.venv`/`node_modules`).
-  Correção: instalar `watchdog`/usar inotify, `--reloader-type watchdog`, aumentar intervalo ou `--noreload`.
-- `tsserver`, language servers, indexadores (baloo, tracker) → projeto grande / watch recursivo.
-- Navegador → `chrome://processes` / task manager para achar a aba.
-- Vários containers parecidos com nomes `-gw0..gwN`, `test-*` → sobras de `pytest-xdist`/testcontainers.
-- Processo em `D` persistente → IO travado (disco, NFS, FUSE); veja `cat /proc/PID/stack` (root) ou `wchan`.
+- Dev servers (Django `runserver`/`runserver_plus`, Werkzeug, nodemon, vite, webpack) at ~100% while idle
+  → autoreloader doing *stat polling* (common in containers, scanning `.venv`/`node_modules`).
+  Fix: use `watchdog`/inotify, `--reloader-type watchdog`, a longer interval, or `--noreload`.
+- `tsserver`, language servers, indexers (baloo, tracker) → large project / recursive watch.
+- Browser → `chrome://processes` / task manager to find the tab.
+- Several similar containers named `-gw0..gwN`, `test-*` → leftovers from `pytest-xdist`/testcontainers.
+- Persistent `D` state process → stuck IO (disk, NFS, FUSE); check `cat /proc/PID/stack` (root) or `wchan`.
 
-Comandos úteis para aprofundar: `top -H -p PID` (threads), `cat /proc/PID/cgroup`,
-`readlink /proc/PID/cwd`, `ps -o ppid= -p PID` (subir na árvore), `docker top NOME`.
+Useful commands to dig deeper: `top -H -p PID` (threads), `cat /proc/PID/cgroup`, `readlink /proc/PID/cwd`,
+`ps -o ppid= -p PID` (walk up the tree), `docker top NAME`.
 
-## Passo 4 — relatório (formato)
+## Step 4 — report (format)
 
-1. **Culpado principal**: processo, dono (container/unit/app), consumo e há quanto tempo.
-2. **Por quê**: o mecanismo provável.
-3. **Secundários**: itens menores (sobras, swap, etc.) — e o que *não* é problema.
-4. **Sugestões**: alívio imediato + correção definitiva, com os comandos exatos.
-5. Pergunta final: oferecer executar as ações (nada foi alterado).
+Write the report in the user's language.
 
-## Erros comuns
+1. **Main culprit**: process, owner (container/unit/app), usage and for how long.
+2. **Why**: the likely mechanism.
+3. **Secondary**: smaller items (leftovers, swap, etc.) — and what is *not* a problem.
+4. **Suggestions**: immediate relief + definitive fix, with exact commands.
+5. Closing question: offer to run the actions (nothing was changed).
 
-- Parar no nome do processo (`python3`) sem descobrir que é um container/dev server específico.
-- Checar dependências (ex.: `import watchdog`) com o `python`/`node` do PATH em vez do **mesmo
-  interpretador do processo** — use o caminho da cmdline (ex.: `/app/.venv/bin/python3`), senão a venv
-  é ignorada e a conclusão sai errada.
-- Ignorar flags explícitas na cmdline (ex.: `--reloader-type stat`) — elas podem anular a correção
-  "óbvia" (o `watchdog` estar instalado não adianta se o tipo de reloader foi fixado em `stat`).
-- Culpar o swap cheio sem olhar PSI.
-- Usar `ps --sort=-pcpu` como "uso atual".
-- Matar processos/containers por conta própria.
+## Common mistakes
+
+- Stopping at the process name (`python3`) without finding out it is a specific container/dev server.
+- Checking dependencies (e.g. `import watchdog`) with the `python`/`node` on PATH instead of **the same
+  interpreter as the process** — use the path from the cmdline (e.g. `/app/.venv/bin/python3`), otherwise the
+  venv is ignored and the conclusion is wrong.
+- Ignoring explicit flags in the cmdline (e.g. `--reloader-type stat`) — they can cancel the "obvious" fix
+  (`watchdog` being installed does not help if the reloader type is pinned to `stat`).
+- Blaming a full swap without looking at PSI.
+- Using `ps --sort=-pcpu` as "current usage".
+- Killing processes/containers on your own.
