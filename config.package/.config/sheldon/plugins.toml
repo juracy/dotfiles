@@ -47,7 +47,6 @@ use = [
   "plugins/pip/*.zsh",
   "plugins/python/*.zsh",
   "plugins/urltools/*.zsh",
-  "plugins/yarn/*.zsh",
 ]
 
 [plugins.fast-syntax-highlighting]

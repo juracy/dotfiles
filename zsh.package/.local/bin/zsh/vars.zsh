@@ -1,10 +1,5 @@
 zsh_log $0 'Configuring vars'
 
-if which yarn > /dev/null; then
-    YARNBIN=$(yarn global bin)
-    PATH=$YARNBIN:$PATH
-fi
-
 if which pnpm > /dev/null; then
     PATH=$HOME/.local/share/pnpm/bin:$PATH
 fi
