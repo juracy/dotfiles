@@ -67,6 +67,9 @@ hl.config({
 		direct_scanout = 0,
 		cm_auto_hdr = 0,
 	},
+	cursor = {
+		no_hardware_cursors = 0,
+	},
 })
 
 hl.animation({ leaf = "windowsIn", enabled = true, speed = 3, bezier = "default" })
