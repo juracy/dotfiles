@@ -40,8 +40,10 @@ New niche configs go into a new `extras/<name>/` rather than into `home/`.
 ### Applying
 
 Use `./install.sh` from the repo root: it restows `home/` plus the enabled extras with `--dotfiles`.
-`-n` simulates, `-D` unstows, `-l` lists extras and which are enabled on this machine, `-m` migrates
-an existing machine from the legacy `*.package` layout (combine with `-n` to preview). Manual equivalent:
+`-n` simulates, `-D` unstows, `-p` prunes broken symlinks in `$HOME` pointing into this repo before
+applying (combine with `-n` to preview), `-l` lists extras and which are enabled on this machine, `-m`
+migrates an existing machine from the legacy `*.package` layout (combine with `-n` to preview). Manual
+equivalent:
 
 ```bash
 stow --dotfiles -t "$HOME" home

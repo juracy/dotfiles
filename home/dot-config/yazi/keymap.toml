@@ -8,6 +8,6 @@ desc = "Move the files to the trash"
 [[mgr.prepend_keymap]]
 on = [ "Y" ]
 run = [
-	"shell --confirm --block 'xsel --clipboard < $1'",
+	"shell --confirm --block 'wl-copy < \"$1\"'",
 ]
 desc = "Copy file contents"

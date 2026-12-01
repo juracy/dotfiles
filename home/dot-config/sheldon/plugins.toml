@@ -44,7 +44,6 @@ use = [
   "plugins/common-aliases/*.zsh",
   "plugins/docker-compose/*.zsh",
   "plugins/git-extras/*.zsh",
-  "plugins/pip/*.zsh",
   "plugins/python/*.zsh",
   "plugins/urltools/*.zsh",
 ]

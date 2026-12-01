@@ -16,7 +16,6 @@ Juracy Filho's Dot Files
 * @angular/cli
 * https://github.com/BurntSushi/ripgrep[ripgrep]
 * diff-so-fancy
-* virtualenv
 * vscode
 
 === Applying
@@ -24,6 +23,7 @@ Juracy Filho's Dot Files
 [source, bash]
 --
 ./install.sh      # stows `home/` + enabled extras (use -n to simulate, -D to remove)
+./install.sh -p   # prunes broken repo symlinks in $HOME, then applies (use -p -n to preview)
 ./install.sh -l   # lists optional extras
 ./install.sh -m   # migrates a machine from the old *.package layout (use -m -n to preview)
 --

@@ -7,13 +7,15 @@
 #     kept outside the repo:
 #         ${XDG_CONFIG_HOME:-~/.config}/dotfiles/extras
 #
-# Usage: ./install.sh [-n] [-D] [-l] [-m]
+# Usage: ./install.sh [-n] [-D] [-l] [-m] [-p]
 #   -n  dry run (change nothing)
 #   -D  unstow core + listed extras instead of stowing them
 #   -l  list available extras and which ones are enabled on this machine
 #   -m  migrate a machine from the legacy `*.package` layout (removes old/broken
 #       symlinks in $HOME, moves leftover git-ignored files into `home/`/`extras/`,
 #       and applies the new layout; combine with -n to preview)
+#   -p  prune broken symlinks in $HOME pointing into this repo (e.g. after files
+#       are removed from `home/` or `extras/`), then apply (combine with -n to preview)
 
 set -euo pipefail
 
@@ -22,6 +24,21 @@ extras_file="${XDG_CONFIG_HOME:-$HOME/.config}/dotfiles/extras"
 action=-R
 simulate=()
 migrate=0
+prune=0
+
+# Common target roots (dir:maxdepth) scanned when locating symlinks in $HOME.
+search_specs=(
+  "$HOME:1"
+  "$HOME/.gnupg:2"
+  "$HOME/.config:4"
+  "$HOME/.claude:4"
+  "$HOME/.agents:2"
+  "$HOME/.local:2"
+  "$HOME/.local/bin:3"
+  "$HOME/.local/share/applications:2"
+  "$HOME/.local/share/zsh:3"
+  "$HOME/.local/share/icons/hicolor:4"
+)
 
 check_stow_version() {
   local ver major minor
@@ -62,6 +79,96 @@ is_legacy_link() {
   esac
 }
 
+is_broken_repo_link() {
+  local link=$1 raw dir target canon
+  raw=$(readlink -- "$link") || return 1
+  if [[ "$raw" = /* ]]; then
+    target=$(realpath -m --no-symlinks -- "$raw")
+  else
+    dir=$(realpath -- "$(dirname -- "$link")") || return 1
+    target=$(realpath -m --no-symlinks -- "$dir/$raw")
+  fi
+  # Keep if the immediate target inside the repo still exists (including a symlink in the repo)
+  if [ -e "$target" ] || [ -L "$target" ]; then
+    return 1
+  fi
+  canon=$(readlink -m -- "$target")
+  case "$canon" in
+    "$repo"/home/*|"$repo"/extras/*)
+      return 0 ;;
+    *)
+      return 1 ;;
+  esac
+}
+
+is_protected_dir() {
+  case "$1" in
+    "$HOME"|"$HOME/.gnupg"|"$HOME/.config"|"$HOME/.claude"|"$HOME/.agents"|\
+    "$HOME/.local"|"$HOME/.local/bin"|"$HOME/.local/share"|\
+    "$HOME/.local/share/applications"|"$HOME/.local/share/zsh"|\
+    "$HOME/.local/share/icons"|"$HOME/.local/share/icons/hicolor")
+      return 0 ;;
+    *)
+      return 1 ;;
+  esac
+}
+
+prune_stale_links() {
+  local dry_run=${#simulate[@]}
+  local prefix=""
+  [ "$dry_run" -gt 0 ] && prefix="[dry-run] "
+
+  echo "=== Pruning broken dotfiles symlinks in $HOME ==="
+
+  local -A seen=()
+  local -A candidate_dirs=()
+  local pruned_links=0 spec dir depth link parent
+  for spec in "${search_specs[@]}"; do
+    dir=${spec%:*}
+    depth=${spec##*:}
+    [ -d "$dir" ] || continue
+    # Do not descend into a directory that is itself a symlink (top-level handles it)
+    if [ "$dir" != "$HOME" ] && [ -L "$dir" ]; then
+      continue
+    fi
+    while IFS= read -r -d '' link; do
+      [ -n "${seen[$link]+x}" ] && continue
+      seen[$link]=1
+      if is_broken_repo_link "$link"; then
+        echo "  ${prefix}PRUNE: ${link#"$HOME"/}"
+        if [ "$dry_run" -eq 0 ]; then
+          rm -- "$link"
+        fi
+        parent=$(dirname -- "$link")
+        if ! is_protected_dir "$parent"; then
+          candidate_dirs[$parent]=1
+        fi
+        pruned_links=$((pruned_links + 1))
+      fi
+    done < <(find "$dir" -maxdepth "$depth" -type l -print0 2>/dev/null)
+  done
+
+  if [ "$pruned_links" -eq 0 ]; then
+    echo "  No broken dotfiles symlinks found in $HOME."
+    return 0
+  fi
+
+  # Remove parent directories left empty after pruning (never touching protected roots)
+  if [ "$dry_run" -eq 0 ] && [ ${#candidate_dirs[@]} -gt 0 ]; then
+    local d
+    while IFS= read -r d; do
+      while [ -d "$d" ] && ! is_protected_dir "$d" && [ "$d" != "/" ]; do
+        if rmdir -- "$d" 2>/dev/null; then
+          echo "  RMDIR: ${d#"$HOME"/}"
+          d=$(dirname -- "$d")
+        else
+          break
+        fi
+      done
+    done < <(printf '%s\n' "${!candidate_dirs[@]}" | awk '{ print length, $0 }' | sort -rn | cut -d' ' -f2-)
+  fi
+}
+
 migrate_legacy() {
   local dry_run=${#simulate[@]}
   local prefix=""
@@ -71,18 +178,6 @@ migrate_legacy() {
 
   # 1. Remove symlinks in $HOME pointing to old *.package paths (broken or still valid)
   local -A seen=()
-  local -a search_specs=(
-    "$HOME:1"
-    "$HOME/.gnupg:2"
-    "$HOME/.config:4"
-    "$HOME/.claude:3"
-    "$HOME/.agents:2"
-    "$HOME/.local:2"
-    "$HOME/.local/bin:2"
-    "$HOME/.local/share/applications:2"
-    "$HOME/.local/share/zsh:2"
-    "$HOME/.local/share/icons/hicolor:4"
-  )
 
   local removed_links=0 spec dir depth link
   for spec in "${search_specs[@]}"; do
@@ -186,13 +281,14 @@ migrate_legacy() {
   echo "=== Legacy cleanup complete; applying new layout ==="
 }
 
-while getopts "nDlm" opt; do
+while getopts "nDlmp" opt; do
   case $opt in
     n) simulate=(-n) ;;
     D) action=-D ;;
     l) list_extras; exit 0 ;;
     m) migrate=1 ;;
-    *) sed -n '2,17p' "$0"; exit 2 ;;
+    p) prune=1 ;;
+    *) sed -n '2,19p' "$0"; exit 2 ;;
   esac
 done
 
@@ -215,6 +311,10 @@ elif [ "$action" != "-D" ]; then
     echo "WARNING: legacy package directories detected (${legacy_dirs[*]})." >&2
     echo "         Run './install.sh -m -n' to preview migration or './install.sh -m' to migrate." >&2
   fi
+fi
+
+if [ "$prune" -eq 1 ]; then
+  prune_stale_links
 fi
 
 mapfile -t extras < <(enabled_extras)
