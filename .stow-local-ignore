@@ -1,9 +1,0 @@
-README.adoc
-run_or_switch.sh
-.git
-config.package/.config/hypr/colors.conf
-config.package/.config/hypr/monitors*.conf
-config.package/.config/hypr/workspaces.conf
-config.package/.config/hypr/hypr.d/*personal.conf
-config.package/.config/rofi/colors.rasi
-config.package/.config/yazi/theme.toml*

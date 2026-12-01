@@ -5,7 +5,7 @@ Juracy Filho's Dot Files
 
 === Requirements
 
-* GNU stow
+* GNU stow (>= 2.4, for `--dotfiles` support on directories)
 * git
 * zsh
 * https://github.com/rossmacarthur/sheldon[sheldon]
@@ -23,12 +23,13 @@ Juracy Filho's Dot Files
 
 [source, bash]
 --
-./install.sh      # stows every core *.package (use -n to simulate, -D to remove)
+./install.sh      # stows `home/` + enabled extras (use -n to simulate, -D to remove)
 ./install.sh -l   # lists optional extras
+./install.sh -m   # migrates a machine from the old *.package layout (use -m -n to preview)
 --
 
-Optional packages live in `extras/*.package` and are *not* applied by default. To enable some on a
-machine, list their names (without `.package`), one per line, in `~/.config/dotfiles/extras`:
+Optional packages live in `extras/<name>/` and are *not* applied by default. To enable some on a
+machine, list their names, one per line, in `~/.config/dotfiles/extras`:
 
 [source]
 --

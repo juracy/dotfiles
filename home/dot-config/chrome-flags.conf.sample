@@ -10,7 +10,7 @@
 # Known X11 side effect: Chrome tooltips get a "bubble" style border.
 #
 # Alternative: keep the main Chrome on Wayland (--ozone-platform=wayland) and watch Netflix
-# through the netflix-chrome extra (extras/netflix-chrome.package: ~/.local/bin/netflix-chrome wrapper
+# through the netflix-chrome extra (extras/netflix-chrome: ~/.local/bin/netflix-chrome wrapper
 # and "Netflix" launcher), which uses X11 with a separate profile.
 --ozone-platform=x11
 --ignore-gpu-blocklist

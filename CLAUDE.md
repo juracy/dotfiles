@@ -10,54 +10,55 @@ their config (Hyprland, zsh, kitty, etc).
 
 ## Repository layout — Stow packages
 
-Each top-level `*.package` directory is a Stow package: its internal structure mirrors `$HOME` exactly, so
-`config.package/.config/hypr/...` stows to `~/.config/hypr/...`.
+Packages use GNU Stow's `--dotfiles` mode (requires GNU Stow >= 2.4): leading `dot-` prefixes on files and
+directories are translated to `.` when stowed into `$HOME`, so `home/dot-config/hypr/...` stows to
+`~/.config/hypr/...` while staying visible to tools like `rg` and `fd` by default.
 
-- `config.package/` — `~/.config/*` for most apps (Hyprland, DankMaterialShell, kitty, zed, rofi, yazi, tmux, etc.)
-- `home.package/` — dotfiles that live directly in `$HOME` (`.gitconfig`, `.gnupg`, etc.)
-- `zsh.package/` — `.zshrc`, `.zshenv`, and `.local/bin/zsh/*.zsh` / `.local/share/zsh` helper scripts sourced from `.zshrc`
-- `local.package/` — `~/.local/*` (non-zsh)
-- `assets.package/` — `~/.assets/*`
+- `home/` — single core package mirroring `$HOME`:
+  - `dot-config/` — `~/.config/*` for most apps (Hyprland, DankMaterialShell, kitty, zed, rofi, yazi, tmux, etc.)
+  - `dot-local/` — `~/.local/*` (scripts in `bin/`, zsh helpers in `bin/zsh/` and `share/zsh/`, `.desktop` launchers)
+  - `dot-assets/` — `~/.assets/*`
+  - `dot-gitconfig`, `dot-gnupg/`, `dot-zshrc`, `dot-zshenv` — dotfiles that live directly in `$HOME`
 
-### Extras — opt-in packages (`extras/*.package`)
+### Extras — opt-in packages (`extras/<name>/`)
 
 Niche/personal-taste packages that should **not** be applied by default for someone cloning the repo. Same
-Stow layout, but only applied when listed (one name per line, without `.package`) in the per-machine file
+Stow `--dotfiles` layout, but only applied when listed (one name per line) in the per-machine file
 `~/.config/dotfiles/extras`, which lives outside the repo:
 
-- `extras/netflix-chrome.package/` — `netflix-chrome` wrapper (Chrome app window forced to X11 for Widevine
-  DRM), its `.desktop` launcher and icon.
-- `extras/claude.package/` — `~/.claude/*` (personal Claude Code skills, e.g. `skills/system-slowness-check`,
+- `extras/netflix-chrome/` — `netflix-chrome` wrapper (Chrome app window forced to X11 for Widevine
+  DRM), its `.desktop` launcher and icon under `dot-local/`.
+- `extras/claude/` — `~/.claude/*` (`dot-claude/`: personal Claude Code skills, e.g. `skills/system-slowness-check`,
   and `statusline-command.sh`). `~/.claude/settings.json` is **not** stowed: Claude Code rewrites it in place
   and it holds private `autoMode` rules/environment. `settings.json.sample` keeps only the shareable part
   (plugins, marketplaces, preferences, statusline) — merge it by hand on a new machine.
-- `extras/agents.package/` — `~/.agents/.skill-lock.json` only (manifest of third-party skills installed via
-  `npx skills`; the skills themselves stay unversioned).
+- `extras/agents/` — `~/.agents/.skill-lock.json` only (`dot-agents/dot-skill-lock.json`, manifest of third-party
+  skills installed via `npx skills`; the skills themselves stay unversioned).
 
-New niche configs go into a new `extras/<name>.package/` rather than into a core package.
+New niche configs go into a new `extras/<name>/` rather than into `home/`.
 
 ### Applying
 
-Use `./install.sh` from the repo root: it restows every core `*.package` plus the enabled extras.
-`-n` simulates, `-D` unstows, `-l` lists extras and which are enabled on this machine. Manual equivalent:
+Use `./install.sh` from the repo root: it restows `home/` plus the enabled extras with `--dotfiles`.
+`-n` simulates, `-D` unstows, `-l` lists extras and which are enabled on this machine, `-m` migrates
+an existing machine from the legacy `*.package` layout (combine with `-n` to preview). Manual equivalent:
 ```
-stow -t "$HOME" config.package home.package zsh.package local.package assets.package
-stow -d extras -t "$HOME" netflix-chrome.package claude.package agents.package
+stow --dotfiles -t "$HOME" home
+stow --dotfiles -d extras -t "$HOME" netflix-chrome claude agents
 ```
 
 ### Ignore rules and personal/machine-specific overrides
 
-- `.stow-local-ignore` (root) and `home.package/.stow-local-ignore` list paths Stow must skip — mostly
-  machine-generated or host-specific files (colors, monitor layouts, workspaces, theme files, DMS backups).
+- `home/.stow-local-ignore` lists paths inside `home/` that Stow must skip (currently `gitignore`).
 - Personal/secret values are split into separate `*-personal.*` / `*-personal.conf` files that are
   git-ignored (see root `.gitignore`) but read by the corresponding non-personal config. When adding a new
   personal override, follow the existing naming convention (`NN-name-personal.lua`/`.conf`) and add a
   `.sample` file alongside it (see `hypr.d/15-env-personal.lua.sample`) so the structure is discoverable
   without leaking machine-specific data.
-- Git identity (`user.name`/`user.email`) is intentionally kept out of `home.package/.gitconfig` and must be
+- Git identity (`user.name`/`user.email`) is intentionally kept out of `home/dot-gitconfig` and must be
   set in `$HOME/.gitconfig-personal` instead (referenced via `[include]` in `.gitconfig`).
 
-## Hyprland configuration (`config.package/.config/hypr/`)
+## Hyprland configuration (`home/dot-config/hypr/`)
 
 This is the most actively developed part of the repo and uses Hyprland's Lua config support (Hyprland
 0.54+/0.55+, via DankMaterialShell/"dank linux"):
