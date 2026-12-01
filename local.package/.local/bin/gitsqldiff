@@ -1,16 +1,88 @@
+#!/bin/sh
 # Source - https://stackoverflow.com/a/60027320
 # Posted by stefanct
 # Retrieved 2026-01-22, License - CC BY-SA 4.0
 
-#!/bin/sh
-echo "$1:"
+set -u
 
-# Duplicate sqldiff's output for consumption by wc and stdout.
-# This enables us to check for an empty output but still see
-# sqldiffs messages if there are any.
-sqldiff "$2" "$5" 2>&1 | {
-    tee /dev/fd/3 |
-        if [ $(wc -c) -eq 0 ]; then
-            echo "  nothing changed according to sqldiff"
-        fi
-} 3>&1
+path="${1:-}"
+echo "$path:"
+
+# For unmerged paths, git invokes external diff drivers with only 1 argument.
+if [ "$#" -lt 5 ]; then
+    echo "  unmerged path"
+    exit 0
+fi
+
+old_src="$2"
+new_src="$5"
+
+tmpdir=$(mktemp -d "${TMPDIR:-/tmp}/gitsqldiff.XXXXXX") || exit 0
+cleanup() {
+    rm -rf "$tmpdir"
+}
+trap cleanup EXIT
+trap 'cleanup; exit 129' HUP
+trap 'cleanup; exit 130' INT
+trap 'cleanup; exit 143' TERM
+
+# Copy databases into an isolated writable directory so that:
+# 1. SQLite WAL mode (-shm/-wal) files are never left in git's /tmp/git-blob-*
+#    directory (which triggers "unable to rmdir ... Directory not empty").
+# 2. Exclusive locks, read-only permissions, or foreign -shm files on the
+#    working-tree database do not prevent sqldiff from attaching it.
+prepare_db() {
+    src="$1"
+    dst="$2"
+
+    if [ "$src" = "/dev/null" ] || [ ! -e "$src" ]; then
+        printf '%s\n' "/dev/null"
+        return 0
+    fi
+
+    if ! cat -- "$src" > "$dst"; then
+        return 1
+    fi
+    if [ -f "${src}-wal" ] && [ -r "${src}-wal" ]; then
+        cat -- "${src}-wal" > "${dst}-wal" 2>/dev/null || true
+    fi
+    if [ -f "${src}-journal" ] && [ -r "${src}-journal" ]; then
+        cat -- "${src}-journal" > "${dst}-journal" 2>/dev/null || true
+    fi
+    printf '%s\n' "$dst"
+}
+
+diagnose_db() {
+    label="$1"
+    db="$2"
+    [ "$db" = "/dev/null" ] && return 0
+    command -v sqlite3 >/dev/null 2>&1 || return 0
+    diag=$(sqlite3 "$db" "SELECT count(*) FROM sqlite_schema;" 2>&1 >/dev/null || true)
+    if [ -n "$diag" ]; then
+        printf '  sqlite3 (%s): %s\n' "$label" "$diag" >&2
+    fi
+}
+
+old_db=$(prepare_db "$old_src" "$tmpdir/old.sqlite") || exit 0
+new_db=$(prepare_db "$new_src" "$tmpdir/new.sqlite") || exit 0
+
+out="$tmpdir/out"
+err="$tmpdir/err"
+
+if sqldiff "$old_db" "$new_db" >"$out" 2>"$err"; then
+    if [ -s "$out" ]; then
+        cat -- "$out"
+    else
+        echo "  nothing changed according to sqldiff"
+    fi
+else
+    awk -v o="$old_db" -v os="$old_src" -v n="$new_db" -v ns="$new_src" '{
+        while ((i = index($0, o)) > 0) $0 = substr($0, 1, i - 1) os substr($0, i + length(o))
+        while ((i = index($0, n)) > 0) $0 = substr($0, 1, i - 1) ns substr($0, i + length(n))
+        print
+    }' "$err" >&2
+    diagnose_db "$old_src" "$old_db"
+    diagnose_db "$new_src" "$new_db"
+fi
+
+exit 0
