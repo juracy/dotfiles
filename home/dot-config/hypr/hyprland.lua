@@ -11,6 +11,10 @@ hl.env("TERMINAL", "kitty")
 
 hl.on("hyprland.start", function()
     hl.exec_cmd("~/.config/hypr/autostart.sh")
+
+    if os.getenv("HYPR_NO_PLUGINS") ~= "1" then
+        hl.exec_cmd("hyprpm reload -n")
+    end
 end)
 -- DMS_STARTUP_END
 
@@ -111,3 +115,4 @@ require("dms.binds-user")
 require("dms.windowrules")
 
 require("custom")
+require("glasscope")
