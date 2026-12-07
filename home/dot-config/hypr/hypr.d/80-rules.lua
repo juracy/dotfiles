@@ -49,6 +49,15 @@ hl.window_rule({
 	center = true,
 })
 hl.window_rule({
+	name  = "dfiles-portal-dialog",
+	match = {
+		class = "^(dev\\.duxlabs\\.files)$",
+		title = "^(Open|Save|Select|Choose|Upload|Export|Import|Attach|Abrir|Salvar|Selecionar|Escolher|Enviar|Exportar|Importar|Anexar|Carregar)\\b.*$",
+	},
+	float = true,
+	center = true,
+})
+hl.window_rule({
 	name  = "kitty-scripts",
 	match = { class = "^(kitty-scripts)$" },
 	float = true,
