@@ -2,23 +2,25 @@
 # URL Picker for Tmux using fzf and native popup
 set -euo pipefail
 
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+
 TARGET_PANE="${1:-}"
-# Aceita TARGET_PANE apenas se for um identificador numérico ou com prefixo %
+# Accept TARGET_PANE only if it is a numeric ID or prefixed with %
 if [[ "$TARGET_PANE" =~ ^%[0-9]+$ || "$TARGET_PANE" =~ ^[0-9]+$ ]]; then
     PANE_ARG=(-t "$TARGET_PANE")
 else
     PANE_ARG=()
 fi
 
-# Extrai texto do histórico do painel (captura até 5.000 linhas de histórico)
+# Capture pane scrollback history (up to 5,000 lines)
 content=$(tmux capture-pane -J -p "${PANE_ARG[@]}" -S -5000 2>/dev/null || tmux capture-pane -J -p 2>/dev/null || true)
 
 if [[ -z "$content" ]]; then
-    tmux display-message "Nenhum conteúdo encontrado no painel."
+    tmux display-message "No content found in pane."
     exit 0
 fi
 
-# Extrai e limpa URLs usando Python (suporta http, https, www, git@, ssh, file)
+# Extract and clean URLs with Python (supports http, https, www, git@, ssh, file)
 urls=$(python3 -c '
 import sys, re
 
@@ -29,7 +31,7 @@ seen = set()
 
 for m in re.finditer(pattern, text):
     u = m.group(0)
-    # Remove parênteses, colchetes ou chaves finais desbalanceados
+    # Strip unbalanced trailing parentheses, brackets, or braces
     while u.endswith(")") and u.count("(") < u.count(")"):
         u = u[:-1]
     while u.endswith("]") and u.count("[") < u.count("]"):
@@ -40,7 +42,7 @@ for m in re.finditer(pattern, text):
     if u:
         urls.append(u)
 
-# Inverte para exibir URLs mais recentes no topo e deduplica
+# Reverse so most recent URLs appear first and deduplicate
 for u in reversed(urls):
     if u not in seen:
         seen.add(u)
@@ -48,16 +50,16 @@ for u in reversed(urls):
 ' <<< "$content" 2>/dev/null || true)
 
 if [[ -z "$urls" ]]; then
-    tmux display-message "Nenhuma URL encontrada no painel."
+    tmux display-message "No URLs found in pane."
     exit 0
 fi
 
-# Abre no fzf capturando teclas de ação
+# Open in fzf capturing action keys
 out=$(printf "%s\n" "$urls" | fzf \
     --layout=reverse \
     --no-sort \
     --prompt="🔗 URL: " \
-    --header="[Enter] Copiar | [Ctrl-O] Abrir no Navegador | [Esc] Sair" \
+    --header="[Enter] Copy | [Ctrl-O] Open in Browser | [Esc] Cancel" \
     --expect=ctrl-o \
     || true)
 
@@ -73,25 +75,37 @@ if [[ -z "$selected" ]]; then
 fi
 
 if [[ "$key" == "ctrl-o" ]]; then
-    open_url="$selected"
-    if [[ "$open_url" =~ ^www\. ]]; then
-        open_url="https://$open_url"
-    fi
-    nohup xdg-open "$open_url" </dev/null >/dev/null 2>&1 &
-    tmux display-message "↗ Abrindo URL no navegador: $open_url"
+    "$SCRIPT_DIR/open-url.sh" "$selected"
 else
-    # Copia para Wayland e X11 com descritores redirecionados para fechar a pty imediatamente
+    # Copy to Wayland/X11 clipboard with redirected descriptors so the pty closes immediately
     if command -v wl-copy >/dev/null 2>&1; then
         printf "%s" "$selected" | wl-copy >/dev/null 2>&1 || true
     elif command -v xclip >/dev/null 2>&1; then
         printf "%s" "$selected" | xclip -selection clipboard >/dev/null 2>&1 || true
     fi
 
-    # Registra no buffer interno do tmux
+    # Save to tmux paste buffer
     tmux set-buffer "$selected"
-    tmux display-message "✓ URL copiada: $selected"
+
+    display_url="$selected"
+    if (( ${#display_url} > 100 )); then
+        display_url="${display_url:0:97}..."
+    fi
+    if command -v notify-send >/dev/null 2>&1 \
+        && notify-send \
+            -u low \
+            -e \
+            -t 3000 \
+            -a tmux \
+            -i edit-copy \
+            -h string:x-canonical-private-synchronous:tmux-url \
+            -- "URL copied" "$display_url" >/dev/null 2>&1; then
+        :
+    else
+        tmux display-message "✓ URL copied: $display_url"
+    fi
 fi
 
-# Garante que o popup fecha e encerra o processo
+# Ensure the popup closes cleanly
 tmux display-popup -C 2>/dev/null || true
 exit 0
