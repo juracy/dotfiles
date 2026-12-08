@@ -1,12 +1,22 @@
 #!/bin/bash
 
+# Base desktop support (export session env before launching shell and daemons)
+dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP HYPRLAND_INSTANCE_SIGNATURE
+systemctl --user import-environment WAYLAND_DISPLAY XDG_CURRENT_DESKTOP HYPRLAND_INSTANCE_SIGNATURE
+
 dms run &
 
-# Base desktop support
-dbus-update-activation-enviroment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP &
-systemctl --user import-environment WAYLAND_DISPLAY XDG_CURRENT_DESKTOP &
+# Wait for DMS IPC before changing the wallpaper so it doesn't race on startup
+(
+    for _ in $(seq 1 30); do
+        if dms ipc call wallpaper getFor 0 >/dev/null 2>&1; then
+            ~/.local/bin/wallpaper-changer.sh
+            break
+        fi
+        sleep 1
+    done
+) &
 
-~/.local/bin/wallpaper-changer.sh &
 nm-applet --indicator &
 
 # Cosmic settings daemon (portal)
@@ -22,4 +32,6 @@ wl-paste --type image --watch cliphist store &
 # /usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1 &
 
 # HyprCursor
-hyprctl setcursor $HYPRCURSOR_THEME $HYPRCURSOR_SIZE
+if [ -n "$HYPRCURSOR_THEME" ] && [ -n "$HYPRCURSOR_SIZE" ]; then
+    hyprctl setcursor "$HYPRCURSOR_THEME" "$HYPRCURSOR_SIZE"
+fi
