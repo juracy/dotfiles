@@ -1,0 +1,105 @@
+/* Cross-device fallback for Logseq Sync; locally provided offline by extras/fonts */
+@import url('https://fonts.googleapis.com/css2?family=Dancing+Script:wght@400..700&family=Playwrite+CU:wght@100..400&display=swap');
+
+.dark-theme,
+html[data-theme=dark] {
+  --ct-primary-color: rgb(31, 143, 225);
+  --ct-secondary-color: rgb(130, 130, 130);
+  --ct-warning-color: #ff7262;
+  --ct-success-color: #0dcf82;
+  --ct-highlight-color: #ffc600;
+  --ct-italic-color: #d8cfa8;
+  /* Switch between "Playwrite CU" (~1.05em) and "Dancing Script" (~1.25em) */
+  --ct-italic-font-family: "Playwrite CU", cursive;
+  --ct-italic-font-size: 1.05em;
+  --ls-primary-background-color: rgb(25, 25, 25);
+  --ls-secondary-background-color: rgb(24, 24, 24);
+  --ls-tertiary-background-color: rgb(21, 21, 21);
+  --ls-quaternary-background-color: #404b55;
+  --ls-primary-text-color: rgb(160, 160, 160);
+  --ls-secondary-text-color: rgb(200, 200, 200);
+  --ct-bold-color: rgb(160, 160, 160);
+  --ct-bold-color-transparent: rgba(36, 35, 33);
+  --ls-link-text-color: var(--ct-primary-color);
+  --ls-link-ref-text-color: var(--ct-primary-color);
+  --ls-link-ref-text-hover-color: var(--ct-secondary-color);
+  --ls-active-primary-color: var(--ct-primary-color);
+  --ls-active-secondary-color: var(--ct-secondary-color);
+  --ls-external-link-color: var(--ct-secondary-color);
+  --ct-bullet-closed-color: #555;
+  --ct-block-arrow-color: rgb(165, 165, 165);
+  --ct-page-reference-color: var(--ls-active-primary-color);
+  --ls-icon-color: var(--ls-primary-text-color);
+  --ct-block-reference-background: rgba(16, 107, 163, 0.2);
+  --ct-block-reference-background-hover: rgba(42, 48, 48);
+  --ls-page-properties-background-color: var(--ls-tertiary-background-color);
+  --ls-scrollbar-foreground-color: var(--ls-secondary-background-color);
+  --ct-kbd-bg-color: #0d1117;
+  --ct-kbd-border-color: #6e7681;
+  --ls-border-color: rgb(32, 33, 30);
+  /* Will be used if backdrop-filter not supported */
+  --ct-header-bg-color: #272c35ee;
+  --ls-selection-color: rgb(29, 59, 30);
+}
+
+code,
+kbd,
+pre,
+samp {
+  font-family: var(--ct-code-font-family);
+  font-size: 0.8em;
+}
+
+:not(pre)>code,
+.CodeMirror {
+	font-family:"Iosevka Light";
+	font-feature-settings: normal;
+    font-size: 120%;
+}
+
+div.macro { display: inline-block; }
+
+a.tag[data-ref] {
+  background-color: orange;
+  color: black;
+}
+
+div:has(> [data-testid=v2-table-container]) {
+  overflow-x: hidden !important;
+}
+
+kbd {
+  display: inline-block;
+  padding: 3px 5px;
+  line-height: 10px;
+  vertical-align: middle;
+  background-color: var(--ct-kbd-bg-color);
+  border-bottom-color: var(--ct-kbd-border-color);
+  border: 1px solid var(--ct-kbd-border-color);
+  border-radius: 6px;
+  box-shadow: inset 0 -1px 0 var(--ct-kbd-border-color);
+  font-size: 0.8em;
+}
+
+::selection {
+  background: var(--ls-selection-color);
+}
+
+/* Italic content text only — exclude icon tags like <i class="ti ..."> / <i class="fa ..."> */
+i:not([class]),
+em {
+  font-family: var(--ct-italic-font-family);
+  font-style: normal;
+  font-size: var(--ct-italic-font-size);
+  line-height: 1.2;
+  padding-right: 0.1em;
+  color: var(--ct-italic-color);
+}
+
+b,
+b i:not([class]),
+i:not([class]) b,
+b em,
+em b {
+  color: var(--ct-highlight-color);
+}

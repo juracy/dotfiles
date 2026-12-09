@@ -39,6 +39,11 @@ Stow `--dotfiles` layout, but only applied when listed (one name per line) in th
   with live reload, plus `teams-matugen-setup` (`~/.local/bin/teams-matugen-setup`) which syncs `theme.css`
   and opens `chrome://extensions` in `$WORK_CHROME_PROFILE`. `theme.css` inside the extension directory is
   generated and git-ignored.
+- `extras/fonts/` — personal opt-in fonts stowed into `~/.local/share/fonts/` (currently `Playwrite CU`
+  and `Dancing Script` variable TTFs with their OFL licenses). Run `fc-cache -f` after applying so
+  fontconfig indexes newly stowed fonts immediately.
+- `extras/logseq/` — versioned Logseq `custom.css` stowed into `~/.config/logseq/custom.css` as a
+  canonical reference to copy into Logseq Sync graphs (and foundation for future Matugen theming).
 
 New niche configs go into a new `extras/<name>/` rather than into `home/`.
 

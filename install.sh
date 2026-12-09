@@ -38,6 +38,7 @@ search_specs=(
   "$HOME/.local:2"
   "$HOME/.local/bin:3"
   "$HOME/.local/share/applications:2"
+  "$HOME/.local/share/fonts:3"
   "$HOME/.local/share/zsh:3"
   "$HOME/.local/share/icons/hicolor:4"
 )
@@ -107,7 +108,7 @@ is_protected_dir() {
   case "$1" in
     "$HOME"|"$HOME/.gnupg"|"$HOME/.config"|"$HOME/.claude"|"$HOME/.agents"|\
     "$HOME/.local"|"$HOME/.local/bin"|"$HOME/.local/share"|\
-    "$HOME/.local/share/applications"|"$HOME/.local/share/zsh"|\
+    "$HOME/.local/share/applications"|"$HOME/.local/share/fonts"|"$HOME/.local/share/zsh"|\
     "$HOME/.local/share/icons"|"$HOME/.local/share/icons/hicolor")
       return 0 ;;
     *)
@@ -323,7 +324,7 @@ if [ ${#only_extras[@]} -gt 0 ]; then
   fi
 
   if [ "$action" != "-D" ] && [ ${#simulate[@]} -eq 0 ]; then
-    mkdir -p "$HOME/.config" "$HOME/.local/bin" "$HOME/.local/share" "$HOME/.local/share/applications"
+    mkdir -p "$HOME/.config" "$HOME/.local/bin" "$HOME/.local/share" "$HOME/.local/share/applications" "$HOME/.local/share/fonts"
   fi
 
   echo "Extras (selected): ${only_extras[*]}"
@@ -378,7 +379,7 @@ else
   if [ ${#simulate[@]} -eq 0 ]; then
     # Ensure shared XDG directories exist as real dirs so `home` and `extras/*`
     # (stowed from different -d dirs) don't conflict via tree-folding on fresh machines.
-    mkdir -p "$HOME/.config" "$HOME/.local/bin" "$HOME/.local/share/applications"
+    mkdir -p "$HOME/.config" "$HOME/.local/bin" "$HOME/.local/share/applications" "$HOME/.local/share/fonts"
   fi
 
   echo "Core: home"
