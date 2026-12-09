@@ -59,6 +59,17 @@ samp {
 
 div.macro { display: inline-block; }
 
+/* Keep text around inline raw HTML (e.g. <kbd> shortcuts) on the same line */
+.block-body > div:not([class]):has(+ div.raw_html.inline-block),
+.block-body > div.raw_html.inline-block + div:not([class]) {
+  display: inline;
+}
+
+.block-body > div.raw_html.inline-block + div.raw_html.inline-block,
+.block-body > div.raw_html.inline-block + div:not([class]) {
+  margin-left: 0.25em;
+}
+
 a.tag[data-ref] {
   background-color: orange;
   color: black;
