@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# Called by hypridle after_sleep_cmd. Retries waking DPMS after resume so the NVIDIA 620.xx
+# "Flip event timeout" regression (3 s blocking atomic commit per head, exceeding hyprctl's 5 s
+# IPC timeout on dual-head) cannot leave displays stuck in dpmsStatus=0. Also brings Dux Shell
+# (dms.service) back if it died while the session was locked (Hyprland's allow_session_lock_restore
+# allows it to re-acquire the lock screen).
+set -u
+
+monitors_on() {
+    local out
+    out=$(hyprctl monitors all 2>/dev/null) || return 1
+    [[ -n $out ]] && ! grep -q 'dpmsStatus: 0' <<<"$out"
+}
+
+# Give NVIDIA/ACPI a brief moment to settle after PM: suspend exit before issuing atomic modeset.
+sleep 1
+
+for _ in $(seq 1 5); do
+    hyprctl dispatch 'hl.dsp.dpms({action="on"})' >/dev/null 2>&1 || true
+    monitors_on && break
+    sleep 2
+done
+
+# If DMS died during suspend/resume, restart it and re-attach the lock screen if still locked.
+if ! systemctl --user is-active --quiet dms.service && ! pgrep -xu "$USER" dms >/dev/null 2>&1; then
+    if systemctl --user start dms.service >/dev/null 2>&1; then
+        sleep 1
+        if hyprctl monitors all 2>/dev/null | grep -q 'session lock'; then
+            dms ipc call lock lock >/dev/null 2>&1 || true
+        fi
+    fi
+fi

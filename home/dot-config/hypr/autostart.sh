@@ -4,7 +4,10 @@
 dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP HYPRLAND_INSTANCE_SIGNATURE
 systemctl --user import-environment WAYLAND_DISPLAY XDG_CURRENT_DESKTOP HYPRLAND_INSTANCE_SIGNATURE
 
-dms run &
+# DMS is supervised by dms.service (Restart=on-failure) when enabled; fall back to launching it directly.
+if ! systemctl --user is-enabled --quiet dms.service 2>/dev/null; then
+    dms run &
+fi
 
 # Wait for DMS IPC before changing the wallpaper so it doesn't race on startup
 (

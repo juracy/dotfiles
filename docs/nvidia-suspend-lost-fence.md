@@ -140,9 +140,16 @@ Turning the screen off before suspending **reduces** the problem window, but **d
 
 ## Open issues and questions
 
-- **Extra lock on suspend:** when the lid closes, the session is locked before the `sleep 1` in
-  `before_sleep_cmd`. It is not Dux's `lockBeforeSuspend` (confirmed `false` at runtime). The source has not been
-  identified.
+- **Extra lock on suspend (resolved):** `home/dot-config/hypr/hypr.d/76-keybindings-multimedia.lua` bound
+  `Lid Switch` to `dms ipc call lock lock` alongside `suspend`, locking the session before `hypridle`'s
+  `before_sleep_cmd` could blank the displays. Removed the duplicate lock bind while keeping `suspend`
+  (needed because `logind` defaults to `HandleLidSwitchDocked=ignore` with an external monitor connected).
+- **NVIDIA `620.xx` `Flip event timeout` on resume:** Starting with `620.70.06` (also seen on `620.73.04` and
+  `620.85.02`), `nvidia-drm` logs `Flip event timeout on head 0/1` + `WARNING: nv_flip == NULL` on DPMS/resume,
+  blocking 3 s per display head (6 s on dual-head, exceeding `hyprctl`'s 5 s IPC timeout). Mitigated by
+  enabling `key_press_enables_dpms`, `mouse_move_enables_dpms`, and `allow_session_lock_restore` in
+  `hyprland.lua`, retrying DPMS wake and DMS recovery in `~/.local/bin/hypr-resume-wake`, and supervising DMS
+  via `dms.service` (`Restart=on-failure`).
 - **Chrome logging:** `--enable-logging=stderr --vmodule=*/ui/ozone/platform/wayland/*=1` was temporarily added to
   `~/.config/chrome-flags.conf` (personal file) and produced no Wayland lines at all. Removed once the cause was
   attributed to the driver.
