@@ -11,6 +11,10 @@
     return;
   }
 
+  if (isEmbeddedOutlook && document.documentElement) {
+    document.documentElement.setAttribute("data-teams-matugen-owa", "1");
+  }
+
   const STYLE_ID = "teams-matugen-theme";
   const AUTO_STYLE_ID = "teams-matugen-auto";
   const POLL_MS = 2000;
@@ -111,7 +115,9 @@
 
   function keepStylesLast() {
     if (!document.head) return;
-    for (const id of [STYLE_ID, AUTO_STYLE_ID]) {
+    // Keep AUTO_STYLE_ID before STYLE_ID so explicit tokens in theme.css always
+    // take precedence over auto-remapped rules.
+    for (const id of [AUTO_STYLE_ID, STYLE_ID]) {
       const style = document.getElementById(id);
       if (style && style.parentNode === document.head && document.head.lastElementChild !== style) {
         document.head.appendChild(style);
@@ -242,7 +248,10 @@
                 prop
               )
             ) {
-              lookupMap = ALL_BG_MAP;
+              const isFgOrStroke =
+                /foreground|text|link|stroke|border|icon|outline/i.test(prop) &&
+                !/background|bg|surface/i.test(prop);
+              lookupMap = isFgOrStroke ? ALL_BG_MAP : ALL_SURFACE_BG_MAP;
             }
           } else if (prop === "background-color" || prop === "background") {
             lookupMap = ALL_SURFACE_BG_MAP;
@@ -307,12 +316,88 @@
     return changed ? replaced : null;
   }
 
-  // Small UI accents (thin event left bars, checkboxes, time-indicator dots) can
-  // safely use the bright primary accent; larger containers with text use
-  // primary_container so light/white text always keeps high contrast.
+  // Only purely decorative thin strips/dots (event left bars, current-time dot)
+  // with no child icon/text use bright primary; checkboxes, buttons, and cards
+  // use primary_container so light checkmarks/text always keep high contrast.
   function isSmallAccentBox(el) {
+    if (el.childElementCount > 0 || el.textContent.trim() !== "") return false;
     const rect = el.getBoundingClientRect();
-    return (rect.width > 0 && rect.width <= 24) || (rect.height > 0 && rect.height <= 14);
+    return (rect.width > 0 && rect.width <= 12) || (rect.height > 0 && rect.height <= 12);
+  }
+
+  function hexLuminance(hex) {
+    const r = parseInt(hex.slice(1, 3), 16) / 255;
+    const g = parseInt(hex.slice(3, 5), 16) / 255;
+    const b = parseInt(hex.slice(5, 7), 16) / 255;
+    const lin = (c) => (c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
+    return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+  }
+
+  // Bidirectional contrast guard:
+  // 1. Bright `primary` bg + light text (e.g. Teams notification toasts) -> swap bg to `primary_container`.
+  // 2. Dark `primary_container` bg + dark text/icon (e.g. OWA Fluent v8 `Ingressar` button or
+  //    checkboxes where dark text/checkmark expects a light bg) -> swap fg/icon to `on_primary_container`.
+  function guardContrastInRoot(root) {
+    if (!root || !document.documentElement) return;
+    const rootStyle = getComputedStyle(document.documentElement);
+    const accentParsed = parseColor(rootStyle.getPropertyValue("--teams-matugen-accent").trim());
+    const containerParsed = parseColor(
+      rootStyle.getPropertyValue("--teams-matugen-accent-container").trim()
+    );
+
+    const accentIsLight = Boolean(accentParsed && hexLuminance(accentParsed.hex) >= 0.35);
+    const containerIsDark = Boolean(containerParsed && hexLuminance(containerParsed.hex) < 0.25);
+    if (!accentIsLight && !containerIsDark) return;
+
+    const nodes = [];
+    if (root.nodeType === Node.ELEMENT_NODE) nodes.push(root);
+    if (root.querySelectorAll) {
+      for (const el of root.querySelectorAll(
+        "div, section, aside, button, span, label, a, [role='alert'], [role='status'], [role='dialog'], [role='checkbox']"
+      )) {
+        nodes.push(el);
+      }
+    }
+
+    for (const el of nodes) {
+      if (isSmallAccentBox(el)) continue;
+      const cs = getComputedStyle(el);
+      const bg = parseColor(cs.backgroundColor);
+      if (!bg) continue;
+
+      if (accentIsLight && bg.hex === accentParsed.hex) {
+        let fg = parseColor(cs.color);
+        if (!fg || hexLuminance(fg.hex) < 0.45) {
+          const textChild = el.querySelector("span, p, a, div, h1, h2, h3, h4, button");
+          if (textChild) {
+            fg = parseColor(getComputedStyle(textChild).color);
+          }
+        }
+        if (fg && hexLuminance(fg.hex) >= 0.45) {
+          el.style.setProperty("background-color", "var(--teams-matugen-accent-container)", "important");
+        }
+      } else if (containerIsDark && bg.hex === containerParsed.hex) {
+        const fg = parseColor(cs.color);
+        if (fg && hexLuminance(fg.hex) < 0.3) {
+          el.style.setProperty("color", "var(--teams-matugen-on-accent-container)", "important");
+        }
+        for (const child of el.querySelectorAll("span, i, svg, path, div, p, label")) {
+          const ccs = getComputedStyle(child);
+          const cfg = parseColor(ccs.color);
+          if (cfg && hexLuminance(cfg.hex) < 0.3) {
+            child.style.setProperty("color", "var(--teams-matugen-on-accent-container)", "important");
+          }
+          const cfill = parseColor(ccs.fill);
+          if (cfill && hexLuminance(cfill.hex) < 0.3) {
+            child.style.setProperty("fill", "var(--teams-matugen-on-accent-container)", "important");
+          }
+          const cstroke = parseColor(ccs.stroke);
+          if (cstroke && hexLuminance(cstroke.hex) < 0.3) {
+            child.style.setProperty("stroke", "var(--teams-matugen-on-accent-container)", "important");
+          }
+        }
+      }
+    }
   }
 
   // Catch inline styles (e.g. Outlook Calendar event cards, checkboxes) and
@@ -342,7 +427,10 @@
             /color|bg|background|surface|brand|theme|neutral|accent|calendar|event|border/i.test(prop) &&
             !/status|presence|green|yellow|red|danger|error/i.test(prop)
           ) {
-            lookupMap = ALL_BG_MAP;
+            const isFgOrStroke =
+              /foreground|text|link|stroke|border|icon|outline/i.test(prop) &&
+              !/background|bg|surface/i.test(prop);
+            lookupMap = isFgOrStroke ? ALL_BG_MAP : ALL_SURFACE_BG_MAP;
           }
         } else if (prop === "background-color" || prop === "background") {
           if (smallAccent === null) smallAccent = isSmallAccentBox(el);
@@ -371,43 +459,45 @@
     // 2. Inside the embedded Outlook Calendar iframe, cross-origin stylesheets
     //    (res.cdn.office.net) block sheet.cssRules, so inspect computed colors
     //    for unthemed neutral grid cells (#292929) and indigo event cards/borders.
-    if (!isEmbeddedOutlook) return;
+    if (isEmbeddedOutlook) {
+      const candidates = document.body.querySelectorAll("div, button, span, section, header, aside, td, th");
+      for (const el of candidates) {
+        const cs = getComputedStyle(el);
 
-    const candidates = document.body.querySelectorAll("div, button, span, section, header, aside, td, th");
-    for (const el of candidates) {
-      const cs = getComputedStyle(el);
-
-      if (!el.style.getPropertyValue("background-color").includes("var(--teams-matugen")) {
-        const brandMap = isSmallAccentBox(el) ? BRAND_COLOR_MAP : BRAND_SURFACE_MAP;
-        const bgMapped =
-          mapColorValue(cs.backgroundColor, NEUTRAL_BG_MAP) ||
-          mapColorValue(cs.backgroundColor, brandMap);
-        if (bgMapped) {
-          el.style.setProperty("background-color", bgMapped, "important");
+        if (!el.style.getPropertyValue("background-color").includes("var(--teams-matugen")) {
+          const brandMap = isSmallAccentBox(el) ? BRAND_COLOR_MAP : BRAND_SURFACE_MAP;
+          const bgMapped =
+            mapColorValue(cs.backgroundColor, NEUTRAL_BG_MAP) ||
+            mapColorValue(cs.backgroundColor, brandMap);
+          if (bgMapped) {
+            el.style.setProperty("background-color", bgMapped, "important");
+          }
         }
-      }
 
-      if (cs.backgroundImage && cs.backgroundImage.includes("gradient")) {
-        const grad = remapGradientString(cs.backgroundImage);
-        if (grad) {
-          el.style.setProperty("background-image", grad, "important");
+        if (cs.backgroundImage && cs.backgroundImage.includes("gradient")) {
+          const grad = remapGradientString(cs.backgroundImage);
+          if (grad) {
+            el.style.setProperty("background-image", grad, "important");
+          }
         }
-      }
 
-      for (const bprop of [
-        ["borderLeftColor", "border-left-color"],
-        ["borderTopColor", "border-top-color"],
-        ["borderRightColor", "border-right-color"],
-        ["borderBottomColor", "border-bottom-color"],
-      ]) {
-        const [camel, kebab] = bprop;
-        if (el.style.getPropertyValue(kebab).includes("var(--teams-matugen")) continue;
-        const bMapped = mapColorValue(cs[camel], BRAND_COLOR_MAP);
-        if (bMapped) {
-          el.style.setProperty(kebab, bMapped, "important");
+        for (const bprop of [
+          ["borderLeftColor", "border-left-color"],
+          ["borderTopColor", "border-top-color"],
+          ["borderRightColor", "border-right-color"],
+          ["borderBottomColor", "border-bottom-color"],
+        ]) {
+          const [camel, kebab] = bprop;
+          if (el.style.getPropertyValue(kebab).includes("var(--teams-matugen")) continue;
+          const bMapped = mapColorValue(cs[camel], BRAND_COLOR_MAP);
+          if (bMapped) {
+            el.style.setProperty(kebab, bMapped, "important");
+          }
         }
       }
     }
+
+    guardContrastInRoot(document.body);
   }
 
   function scheduleAutoScan() {
@@ -484,7 +574,20 @@
     }
 
     if (document.body) {
-      const bodyObserver = new MutationObserver(() => {
+      const bodyObserver = new MutationObserver((mutations) => {
+        const added = [];
+        for (const m of mutations) {
+          for (const node of m.addedNodes) {
+            if (node.nodeType === Node.ELEMENT_NODE) added.push(node);
+          }
+        }
+        if (added.length > 0) {
+          requestAnimationFrame(() => {
+            for (const node of added) {
+              if (node.isConnected) guardContrastInRoot(node);
+            }
+          });
+        }
         scheduleDomScan();
       });
       bodyObserver.observe(document.body, { childList: true, subtree: true });

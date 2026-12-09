@@ -132,18 +132,19 @@ body,
   --colorNeutralForegroundInvertedPressed: {{colors.inverse_on_surface.default.hex}} !important;
   --colorNeutralForegroundInvertedSelected: {{colors.inverse_on_surface.default.hex}} !important;
   --colorNeutralForegroundInverted2: {{colors.inverse_on_surface.default.hex}} !important;
-  --colorNeutralForegroundOnBrand: {{colors.on_primary.default.hex}} !important;
+  --colorNeutralForegroundOnBrand: {{colors.on_primary_container.default.hex}} !important;
   --colorNeutralForegroundInvertedLink: {{colors.inverse_primary.default.hex}} !important;
   --colorNeutralForegroundInvertedLinkHover: {{colors.inverse_primary.default.hex}} !important;
   --colorNeutralForegroundInvertedLinkPressed: {{colors.inverse_primary.default.hex}} !important;
   --colorNeutralForegroundInvertedLinkSelected: {{colors.inverse_primary.default.hex}} !important;
 
-  /* Brand / accent backgrounds */
-  --colorBrandBackground: {{colors.primary.default.hex}} !important;
-  --colorBrandBackgroundHover: color-mix(in srgb, {{colors.primary.default.hex}} 88%, {{colors.on_surface.default.hex}}) !important;
-  --colorBrandBackgroundPressed: color-mix(in srgb, {{colors.primary.default.hex}} 78%, {{colors.surface.default.hex}}) !important;
-  --colorBrandBackgroundSelected: color-mix(in srgb, {{colors.primary.default.hex}} 85%, {{colors.surface.default.hex}}) !important;
-  --colorBrandBackgroundStatic: {{colors.primary.default.hex}} !important;
+  /* Brand / accent backgrounds (paired with on_primary_container for consistent
+     high contrast across both Fluent tokens and hardcoded white-text elements) */
+  --colorBrandBackground: {{colors.primary_container.default.hex}} !important;
+  --colorBrandBackgroundHover: color-mix(in srgb, {{colors.primary_container.default.hex}} 82%, {{colors.primary.default.hex}}) !important;
+  --colorBrandBackgroundPressed: color-mix(in srgb, {{colors.primary_container.default.hex}} 80%, {{colors.surface.default.hex}}) !important;
+  --colorBrandBackgroundSelected: color-mix(in srgb, {{colors.primary_container.default.hex}} 88%, {{colors.primary.default.hex}}) !important;
+  --colorBrandBackgroundStatic: {{colors.primary_container.default.hex}} !important;
 
   --colorBrandBackground2: var(--teams-matugen-my-message-bg) !important;
   --colorBrandBackground2Hover: var(--teams-matugen-my-message-hover) !important;
@@ -152,14 +153,14 @@ body,
   --colorBrandBackground3Static: {{colors.primary_container.default.hex}} !important;
   --colorBrandBackground4Static: var(--teams-matugen-my-message-bg) !important;
 
-  --colorBrandBackgroundInverted: {{colors.on_primary.default.hex}} !important;
+  --colorBrandBackgroundInverted: {{colors.on_primary_container.default.hex}} !important;
   --colorBrandBackgroundInvertedHover: {{colors.primary_container.default.hex}} !important;
   --colorBrandBackgroundInvertedPressed: {{colors.primary_container.default.hex}} !important;
   --colorBrandBackgroundInvertedSelected: {{colors.primary_container.default.hex}} !important;
 
-  --colorCompoundBrandBackground: {{colors.primary.default.hex}} !important;
-  --colorCompoundBrandBackgroundHover: color-mix(in srgb, {{colors.primary.default.hex}} 88%, {{colors.on_surface.default.hex}}) !important;
-  --colorCompoundBrandBackgroundPressed: color-mix(in srgb, {{colors.primary.default.hex}} 78%, {{colors.surface.default.hex}}) !important;
+  --colorCompoundBrandBackground: {{colors.primary_container.default.hex}} !important;
+  --colorCompoundBrandBackgroundHover: color-mix(in srgb, {{colors.primary_container.default.hex}} 82%, {{colors.primary.default.hex}}) !important;
+  --colorCompoundBrandBackgroundPressed: color-mix(in srgb, {{colors.primary_container.default.hex}} 80%, {{colors.surface.default.hex}}) !important;
 
   /* Brand / accent foregrounds */
   --colorBrandForeground1: {{colors.primary.default.hex}} !important;
@@ -172,10 +173,10 @@ body,
   --colorBrandForegroundLinkPressed: color-mix(in srgb, {{colors.primary.default.hex}} 75%, {{colors.surface.default.hex}}) !important;
   --colorBrandForegroundLinkSelected: {{colors.primary.default.hex}} !important;
 
-  --colorBrandForegroundOnLight: {{colors.primary.default.hex}} !important;
-  --colorBrandForegroundOnLightHover: color-mix(in srgb, {{colors.primary.default.hex}} 85%, {{colors.on_surface.default.hex}}) !important;
-  --colorBrandForegroundOnLightPressed: color-mix(in srgb, {{colors.primary.default.hex}} 75%, {{colors.surface.default.hex}}) !important;
-  --colorBrandForegroundOnLightSelected: {{colors.primary.default.hex}} !important;
+  --colorBrandForegroundOnLight: {{colors.primary_container.default.hex}} !important;
+  --colorBrandForegroundOnLightHover: color-mix(in srgb, {{colors.primary_container.default.hex}} 82%, {{colors.primary.default.hex}}) !important;
+  --colorBrandForegroundOnLightPressed: color-mix(in srgb, {{colors.primary_container.default.hex}} 80%, {{colors.surface.default.hex}}) !important;
+  --colorBrandForegroundOnLightSelected: {{colors.primary_container.default.hex}} !important;
 
   --colorBrandForegroundInverted: {{colors.inverse_primary.default.hex}} !important;
   --colorBrandForegroundInvertedHover: {{colors.inverse_primary.default.hex}} !important;
@@ -229,8 +230,13 @@ body,
   /* Scrollbars */
   --colorScrollbarOverlay: color-mix(in srgb, {{colors.outline.default.hex}} 55%, transparent) !important;
   scrollbar-color: {{colors.outline_variant.default.hex}} transparent;
+}
 
-  /* Fluent UI v8 / Outlook Web (OWA) tokens used by Teams' embedded New Calendar */
+/* Fluent UI v8 / Outlook Web (OWA) tokens — scoped strictly to the embedded
+   Calendar iframe so --themePrimary never leaks into Teams' own notifications. */
+html[data-teams-matugen-owa="1"],
+html[data-teams-matugen-owa="1"] body,
+html[data-teams-matugen-owa="1"] [class*="fui-FluentProvider"] {
   --themePrimary: {{colors.primary.default.hex}} !important;
   --themeDarkAlt: color-mix(in srgb, {{colors.primary.default.hex}} 88%, {{colors.on_surface.default.hex}}) !important;
   --themeDark: color-mix(in srgb, {{colors.primary.default.hex}} 78%, {{colors.surface.default.hex}}) !important;
