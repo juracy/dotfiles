@@ -28,4 +28,5 @@ home/dot-config/yazi/theme.toml*
 home/dot-config/zed/settings_backup.json
 home/dot-local/bin/scripts-menu.zsh
 home/dot-local/bin/zsh/personal-*.zsh
+extras/teams-matugen/dot-local/share/teams-matugen/theme.css
 .changelog*

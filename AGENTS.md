@@ -34,13 +34,19 @@ Stow `--dotfiles` layout, but only applied when listed (one name per line) in th
   (plugins, marketplaces, preferences, statusline) — merge it by hand on a new machine.
 - `extras/agents/` — `~/.agents/.skill-lock.json` only (`dot-agents/dot-skill-lock.json`, manifest of third-party
   skills installed via `npx skills`; the skills themselves stay unversioned).
+- `extras/teams-matugen/` — Chrome MV3 unpacked extension (`~/.local/share/teams-matugen/`) that injects
+  the Matugen/DMS Fluent UI v9 theme (`home/dot-config/matugen/templates/teams.css`) into Microsoft Teams
+  with live reload, plus `teams-matugen-setup` (`~/.local/bin/teams-matugen-setup`) which syncs `theme.css`
+  and opens `chrome://extensions` in `$WORK_CHROME_PROFILE`. `theme.css` inside the extension directory is
+  generated and git-ignored.
 
 New niche configs go into a new `extras/<name>/` rather than into `home/`.
 
 ### Applying
 
 Use `./install.sh` from the repo root: it restows `home/` plus the enabled extras with `--dotfiles`.
-`-n` simulates, `-D` unstows, `-p` prunes broken symlinks in `$HOME` pointing into this repo before
+`-n` simulates, `-D` unstows, `-e <extra>` (repeatable) applies/unstows only the named extra(s) without
+touching `home/` or other extras, `-p` prunes broken symlinks in `$HOME` pointing into this repo before
 applying (combine with `-n` to preview), `-l` lists extras and which are enabled on this machine, `-m`
 migrates an existing machine from the legacy `*.package` layout (combine with `-n` to preview). Manual
 equivalent:

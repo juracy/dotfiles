@@ -1,0 +1,179 @@
+#!/usr/bin/env bash
+# Sync the current matugen/DMS theme into the Teams Chrome extension and open
+# chrome://extensions in the configured work Chrome profile ($WORK_CHROME_PROFILE).
+#
+# Usage: teams-matugen-setup [--sync] [--profile <dir>]
+
+set -euo pipefail
+
+ext_dir="${XDG_DATA_HOME:-$HOME/.local/share}/teams-matugen"
+cache_css="${XDG_CACHE_HOME:-$HOME/.cache}/teams-matugen/theme.css"
+template_css="${XDG_CONFIG_HOME:-$HOME/.config}/matugen/templates/teams.css"
+chrome_dir="${XDG_CONFIG_HOME:-$HOME/.config}/google-chrome"
+
+profile="${WORK_CHROME_PROFILE:-}"
+sync_only=0
+
+usage() {
+  cat <<EOF
+Usage: $(basename "$0") [--sync] [--profile <profile-dir>]
+
+Options:
+  --sync              Only sync/generate theme.css without opening Chrome
+  --profile <dir>     Override \$WORK_CHROME_PROFILE (e.g. "Profile 1")
+  -h, --help          Show this help
+EOF
+}
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --sync)
+      sync_only=1
+      shift
+      ;;
+    --profile)
+      [ $# -ge 2 ] || { echo "ERROR: --profile requires an argument." >&2; exit 2; }
+      profile="$2"
+      shift 2
+      ;;
+    -h|--help)
+      usage
+      exit 0
+      ;;
+    *)
+      echo "ERROR: unknown argument: $1" >&2
+      usage >&2
+      exit 2
+      ;;
+  esac
+done
+
+list_chrome_profiles() {
+  local local_state="$chrome_dir/Local State"
+  [ -f "$local_state" ] || return 0
+  python3 - "$local_state" <<'PY'
+import json, sys
+try:
+    data = json.load(open(sys.argv[1], encoding="utf-8"))
+    info = data.get("profile", {}).get("info_cache", {})
+    if info:
+        print("Detected Chrome profiles:")
+        for key, meta in sorted(info.items()):
+            name = meta.get("name", "")
+            user = meta.get("user_name", "")
+            extra = f" ({user})" if user else ""
+            print(f"  - {key}: {name}{extra}")
+except Exception:
+    pass
+PY
+}
+
+sync_theme_css() {
+  if [ ! -d "$ext_dir" ]; then
+    echo "ERROR: extension directory not found: $ext_dir" >&2
+    echo "Install the extra first: ./install.sh -e teams-matugen" >&2
+    exit 1
+  fi
+
+  mkdir -p "$(dirname "$cache_css")"
+
+  # Render directly from DMS's cached matugen palette when cache_css is missing
+  # or older than dms-colors.json, so setup works immediately without waiting
+  # for the next wallpaper change.
+  python3 - "$template_css" "$cache_css" <<'PY'
+import json, os, re, sys
+from pathlib import Path
+
+template_path = Path(sys.argv[1])
+cache_css = Path(sys.argv[2])
+
+xdg_cache = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache"))
+xdg_state = Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local" / "state"))
+
+colors_file = next(
+    (d / "dms-colors.json" for d in (xdg_cache / "dms", xdg_cache / "DankMaterialShell") if (d / "dms-colors.json").is_file()),
+    None,
+)
+
+if colors_file is None or not template_path.is_file():
+    sys.exit(0)
+
+newest_src = max(colors_file.stat().st_mtime, template_path.stat().st_mtime)
+if cache_css.is_file() and cache_css.stat().st_mtime >= newest_src:
+    sys.exit(0)
+
+mode = None
+for state_name in ("dms", "DankMaterialShell"):
+    session_file = xdg_state / state_name / "session.json"
+    try:
+        sdata = json.loads(session_file.read_text(encoding="utf-8"))
+        if isinstance(sdata, dict) and isinstance(sdata.get("isLightMode"), bool):
+            mode = "light" if sdata["isLightMode"] else "dark"
+            break
+    except (OSError, ValueError, TypeError):
+        continue
+
+data = json.loads(colors_file.read_text(encoding="utf-8"))
+mode = mode or data.get("mode", "dark")
+palette = data.get("colors", {}).get(mode) or data.get("colors", {}).get("dark") or {}
+if not isinstance(palette, dict) or not palette:
+    sys.exit(0)
+
+tpl = template_path.read_text(encoding="utf-8")
+def repl(match):
+    key = match.group(1)
+    return palette.get(key, match.group(0))
+
+rendered = re.sub(r"\{\{colors\.([a-z0-9_]+)\.default\.hex\}\}", repl, tpl)
+cache_css.write_text(rendered, encoding="utf-8")
+PY
+
+  if [ -f "$cache_css" ]; then
+    cp "$cache_css" "$ext_dir/theme.css"
+    echo "Synced theme.css -> $ext_dir/theme.css"
+  else
+    echo "WARNING: $cache_css not found yet; run matugen / change wallpaper in DMS to generate it." >&2
+  fi
+}
+
+sync_theme_css
+
+if [ "$sync_only" -eq 1 ]; then
+  exit 0
+fi
+
+if [ -z "$profile" ]; then
+  echo "ERROR: WORK_CHROME_PROFILE is not set." >&2
+  echo "Set it in ~/.config/hypr/hypr.d/15-env-personal.lua (see 15-env-personal.lua.sample)" >&2
+  echo "or pass --profile <dir>." >&2
+  list_chrome_profiles >&2
+  exit 1
+fi
+
+if [ ! -d "$chrome_dir/$profile" ]; then
+  echo "ERROR: Chrome profile directory not found: $chrome_dir/$profile" >&2
+  list_chrome_profiles >&2
+  exit 1
+fi
+
+if command -v wl-copy >/dev/null 2>&1; then
+  printf '%s' "$ext_dir" | wl-copy
+  clipboard_note=" (copied to clipboard)"
+else
+  clipboard_note=""
+fi
+
+cat <<EOF
+
+Teams Matugen Chrome extension setup
+  Work profile:   $profile
+  Extension path: $ext_dir$clipboard_note
+
+Steps in the Chrome window that is opening:
+  1. Enable "Developer mode" (top right)
+  2. Click "Load unpacked"
+  3. Select: $ext_dir
+  4. Reload/focus Teams — future matugen/DMS theme changes update automatically.
+EOF
+
+nohup google-chrome-stable --profile-directory="$profile" "chrome://extensions" >/dev/null 2>&1 &

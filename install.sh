@@ -7,15 +7,16 @@
 #     kept outside the repo:
 #         ${XDG_CONFIG_HOME:-~/.config}/dotfiles/extras
 #
-# Usage: ./install.sh [-n] [-D] [-l] [-m] [-p]
-#   -n  dry run (change nothing)
-#   -D  unstow core + listed extras instead of stowing them
-#   -l  list available extras and which ones are enabled on this machine
-#   -m  migrate a machine from the legacy `*.package` layout (removes old/broken
-#       symlinks in $HOME, moves leftover git-ignored files into `home/`/`extras/`,
-#       and applies the new layout; combine with -n to preview)
-#   -p  prune broken symlinks in $HOME pointing into this repo (e.g. after files
-#       are removed from `home/` or `extras/`), then apply (combine with -n to preview)
+# Usage: ./install.sh [-n] [-D] [-l] [-m] [-p] [-e <extra>]...
+#   -n          dry run (change nothing)
+#   -D          unstow instead of stowing
+#   -l          list available extras and which ones are enabled on this machine
+#   -e <extra>  apply/unstow only the named extra (repeatable; skips home and other extras)
+#   -m          migrate a machine from the legacy `*.package` layout (removes old/broken
+#               symlinks in $HOME, moves leftover git-ignored files into `home/`/`extras/`,
+#               and applies the new layout; combine with -n to preview)
+#   -p          prune broken symlinks in $HOME pointing into this repo (e.g. after files
+#               are removed from `home/` or `extras/`), then apply (combine with -n to preview)
 
 set -euo pipefail
 
@@ -23,6 +24,7 @@ repo=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
 extras_file="${XDG_CONFIG_HOME:-$HOME/.config}/dotfiles/extras"
 action=-R
 simulate=()
+only_extras=()
 migrate=0
 prune=0
 
@@ -281,14 +283,15 @@ migrate_legacy() {
   echo "=== Legacy cleanup complete; applying new layout ==="
 }
 
-while getopts "nDlmp" opt; do
+while getopts "nDlmpe:" opt; do
   case $opt in
     n) simulate=(-n) ;;
     D) action=-D ;;
     l) list_extras; exit 0 ;;
+    e) only_extras+=("$OPTARG") ;;
     m) migrate=1 ;;
     p) prune=1 ;;
-    *) sed -n '2,19p' "$0"; exit 2 ;;
+    *) sed -n '2,20p' "$0"; exit 2 ;;
   esac
 done
 
@@ -297,9 +300,36 @@ if [ "$migrate" -eq 1 ] && [ "$action" = "-D" ]; then
   exit 2
 fi
 
+if [ "$migrate" -eq 1 ] && [ ${#only_extras[@]} -gt 0 ]; then
+  echo "ERROR: -m (migrate) cannot be combined with -e (extra)." >&2
+  exit 2
+fi
+
 check_stow_version
 
 cd "$repo"
+
+if [ ${#only_extras[@]} -gt 0 ]; then
+  for name in "${only_extras[@]}"; do
+    if [ ! -d "extras/$name" ]; then
+      echo "ERROR: extra '$name' does not exist in extras/." >&2
+      list_extras >&2
+      exit 2
+    fi
+  done
+
+  if [ "$prune" -eq 1 ]; then
+    prune_stale_links
+  fi
+
+  if [ "$action" != "-D" ] && [ ${#simulate[@]} -eq 0 ]; then
+    mkdir -p "$HOME/.config" "$HOME/.local/bin" "$HOME/.local/share" "$HOME/.local/share/applications"
+  fi
+
+  echo "Extras (selected): ${only_extras[*]}"
+  stow "${simulate[@]}" --dotfiles -v "$action" -d "$repo/extras" -t "$HOME" "${only_extras[@]}"
+  exit 0
+fi
 
 if [ "$migrate" -eq 1 ]; then
   migrate_legacy

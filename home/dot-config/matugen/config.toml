@@ -30,3 +30,8 @@ post_hook = 'tmux source-file ~/.config/tmux/generated.conf'
 [templates.chrome-startpage]
 input_path = '~/.config/matugen/templates/chrome-startpage.css'
 output_path = '~/workspace/chrome-dynamic-startpage/theme.css'
+
+[templates.teams]
+input_path = '~/.config/matugen/templates/teams.css'
+output_path = '~/.cache/teams-matugen/theme.css'
+post_hook = "sh -c '[ -d \"$HOME/.local/share/teams-matugen\" ] && cp \"$HOME/.cache/teams-matugen/theme.css\" \"$HOME/.local/share/teams-matugen/theme.css\" || true'"
