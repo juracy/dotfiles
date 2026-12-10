@@ -32,6 +32,9 @@ Stow `--dotfiles` layout, but only applied when listed (one name per line) in th
   and `statusline-command.sh`). `~/.claude/settings.json` is **not** stowed: Claude Code rewrites it in place
   and it holds private `autoMode` rules/environment. `settings.json.sample` keeps only the shareable part
   (plugins, marketplaces, preferences, statusline) — merge it by hand on a new machine.
+- `extras/antigravity/` — `~/.gemini/antigravity-cli/*` (`dot-gemini/antigravity-cli/`: `statusline-command.sh`
+  and `settings.json.sample`). `~/.gemini/antigravity-cli/settings.json` is **not** stowed because Antigravity
+  CLI manages it directly; enable the status line via `/statusline` or by merging `settings.json.sample`.
 - `extras/agents/` — `~/.agents/.skill-lock.json` only (`dot-agents/dot-skill-lock.json`, manifest of third-party
   skills installed via `npx skills`; the skills themselves stay unversioned).
 - `extras/teams-matugen/` — Chrome MV3 unpacked extension (`~/.local/share/teams-matugen/`) that injects

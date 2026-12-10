@@ -34,6 +34,7 @@ search_specs=(
   "$HOME/.gnupg:2"
   "$HOME/.config:4"
   "$HOME/.claude:4"
+  "$HOME/.gemini/antigravity-cli:2"
   "$HOME/.agents:2"
   "$HOME/.local:2"
   "$HOME/.local/bin:3"
@@ -106,7 +107,7 @@ is_broken_repo_link() {
 
 is_protected_dir() {
   case "$1" in
-    "$HOME"|"$HOME/.gnupg"|"$HOME/.config"|"$HOME/.claude"|"$HOME/.agents"|\
+    "$HOME"|"$HOME/.gnupg"|"$HOME/.config"|"$HOME/.claude"|"$HOME/.gemini"|"$HOME/.gemini/antigravity-cli"|"$HOME/.agents"|\
     "$HOME/.local"|"$HOME/.local/bin"|"$HOME/.local/share"|\
     "$HOME/.local/share/applications"|"$HOME/.local/share/fonts"|"$HOME/.local/share/zsh"|\
     "$HOME/.local/share/icons"|"$HOME/.local/share/icons/hicolor")
