@@ -46,7 +46,12 @@ Stow `--dotfiles` layout, but only applied when listed (one name per line) in th
   and `Dancing Script` variable TTFs with their OFL licenses). Run `fc-cache -f` after applying so
   fontconfig indexes newly stowed fonts immediately.
 - `extras/logseq/` — versioned Logseq `custom.css` stowed into `~/.config/logseq/custom.css` as a
-  canonical reference to copy into Logseq Sync graphs (and foundation for future Matugen theming).
+  canonical reference to copy into Logseq Sync graphs, paired with the unpacked `logseq-matugen`
+  Logseq plugin (`~/.local/share/logseq-matugen/`) that live-reloads the Matugen/DMS dynamic palette
+  (`home/dot-config/matugen/templates/logseq.css` -> `matugen.css`, generated and git-ignored) without
+  cache or restarts for dark/light surfaces while preserving Logseq's native accent (`--lx-accent-*`)
+  and degrading to built-in fallbacks on synced devices, plus `logseq-matugen-sync`
+  (`~/.local/bin/logseq-matugen-sync`) for immediate palette sync from DMS.
 
 New niche configs go into a new `extras/<name>/` rather than into `home/`.
 

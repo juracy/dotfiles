@@ -1,0 +1,11 @@
+{
+  "name": "logseq-matugen",
+  "version": "1.0.0",
+  "description": "Live-reloads the Matugen/DMS dynamic color palette into Logseq without caching or restarts.",
+  "main": "index.html",
+  "logseq": {
+    "id": "logseq-matugen",
+    "title": "Logseq Matugen",
+    "effect": true
+  }
+}

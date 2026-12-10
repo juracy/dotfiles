@@ -35,3 +35,8 @@ output_path = '~/workspace/chrome-dynamic-startpage/theme.css'
 input_path = '~/.config/matugen/templates/teams.css'
 output_path = '~/.cache/teams-matugen/theme.css'
 post_hook = "sh -c '[ -d \"$HOME/.local/share/teams-matugen\" ] && cp \"$HOME/.cache/teams-matugen/theme.css\" \"$HOME/.local/share/teams-matugen/theme.css\" || true'"
+
+[templates.logseq]
+input_path = '~/.config/matugen/templates/logseq.css'
+output_path = '~/.cache/logseq-matugen/matugen.css'
+post_hook = "sh -c '[ -d \"$HOME/.local/share/logseq-matugen\" ] && cp \"$HOME/.cache/logseq-matugen/matugen.css\" \"$HOME/.local/share/logseq-matugen/matugen.css\"; [ -d \"$HOME/.config/logseq\" ] && cp \"$HOME/.cache/logseq-matugen/matugen.css\" \"$HOME/.config/logseq/matugen.css\"; true'"

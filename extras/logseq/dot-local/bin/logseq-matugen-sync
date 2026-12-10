@@ -1,0 +1,152 @@
+#!/usr/bin/env bash
+# Sync the current Matugen/DMS palette into ~/.config/logseq/matugen.css so
+# Logseq picks up dynamic colors immediately without waiting for the next
+# wallpaper change.
+#
+# Usage: logseq-matugen-sync [--force]
+
+set -euo pipefail
+
+config_dir="${XDG_CONFIG_HOME:-$HOME/.config}/logseq"
+plugin_dir="${XDG_DATA_HOME:-$HOME/.local/share}/logseq-matugen"
+cache_css="${XDG_CACHE_HOME:-$HOME/.cache}/logseq-matugen/matugen.css"
+template_css="${XDG_CONFIG_HOME:-$HOME/.config}/matugen/templates/logseq.css"
+force=0
+
+usage() {
+  cat <<EOF
+Usage: $(basename "$0") [--force]
+
+Options:
+  --force     Re-render matugen.css even when the cached file is up to date
+  -h, --help  Show this help
+EOF
+}
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --force)
+      force=1
+      shift
+      ;;
+    -h|--help)
+      usage
+      exit 0
+      ;;
+    *)
+      echo "ERROR: unknown argument: $1" >&2
+      usage >&2
+      exit 2
+      ;;
+  esac
+done
+
+if [ ! -d "$config_dir" ] && [ ! -d "$plugin_dir" ]; then
+  echo "ERROR: Logseq extra directories not found ($config_dir / $plugin_dir)" >&2
+  echo "Install the extra first: ./install.sh -e logseq" >&2
+  exit 1
+fi
+
+mkdir -p "$(dirname "$cache_css")"
+
+python3 - "$template_css" "$cache_css" "$force" <<'PY'
+import colorsys
+import json
+import os
+import re
+import sys
+from pathlib import Path
+
+template_path = Path(sys.argv[1])
+cache_css = Path(sys.argv[2])
+force = sys.argv[3] == "1"
+
+xdg_cache = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache"))
+xdg_state = Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local" / "state"))
+
+colors_file = next(
+    (
+        d / "dms-colors.json"
+        for d in (xdg_cache / "dms", xdg_cache / "DankMaterialShell")
+        if (d / "dms-colors.json").is_file()
+    ),
+    None,
+)
+
+if colors_file is None or not template_path.is_file():
+    sys.exit(0)
+
+newest_src = max(colors_file.stat().st_mtime, template_path.stat().st_mtime)
+if not force and cache_css.is_file() and cache_css.stat().st_mtime >= newest_src:
+    sys.exit(0)
+
+active_mode = None
+for state_name in ("dms", "DankMaterialShell"):
+    session_file = xdg_state / state_name / "session.json"
+    try:
+        sdata = json.loads(session_file.read_text(encoding="utf-8"))
+        if isinstance(sdata, dict) and isinstance(sdata.get("isLightMode"), bool):
+            active_mode = "light" if sdata["isLightMode"] else "dark"
+            break
+    except (OSError, ValueError, TypeError):
+        continue
+
+data = json.loads(colors_file.read_text(encoding="utf-8"))
+colors = data.get("colors", {})
+if not isinstance(colors, dict) or not colors:
+    sys.exit(0)
+
+active_mode = active_mode or data.get("mode", "dark")
+palettes = {
+    "dark": colors.get("dark") or {},
+    "light": colors.get("light") or {},
+    "default": colors.get(active_mode) or colors.get("dark") or {},
+}
+
+tpl = template_path.read_text(encoding="utf-8")
+
+
+def hex_to_hsl_parts(hex_color: str) -> dict[str, str]:
+    raw = hex_color.lstrip("#")
+    if len(raw) != 6:
+        return {}
+    r, g, b = (int(raw[i : i + 2], 16) / 255.0 for i in (0, 2, 4))
+    h, l, s = colorsys.rgb_to_hls(r, g, b)
+    return {
+        "hue": str(round(h * 360)),
+        "saturation": str(round(s * 100)),
+        "lightness": str(round(l * 100)),
+    }
+
+
+def repl(match: re.Match[str]) -> str:
+    key, variant, fmt = match.group(1), match.group(2), match.group(3)
+    palette = palettes.get(variant) or palettes["default"]
+    hex_val = palette.get(key)
+    if not hex_val:
+        return match.group(0)
+    if fmt == "hex":
+        return hex_val
+    return hex_to_hsl_parts(hex_val).get(fmt, match.group(0))
+
+
+rendered = re.sub(
+    r"\{\{colors\.([a-z0-9_]+)\.(dark|light|default)\.(hex|hue|saturation|lightness)\}\}",
+    repl,
+    tpl,
+)
+cache_css.write_text(rendered, encoding="utf-8")
+PY
+
+if [ -f "$cache_css" ]; then
+  if [ -d "$plugin_dir" ]; then
+    cp "$cache_css" "$plugin_dir/matugen.css"
+    echo "Synced matugen.css -> $plugin_dir/matugen.css"
+  fi
+  if [ -d "$config_dir" ]; then
+    cp "$cache_css" "$config_dir/matugen.css"
+    echo "Synced matugen.css -> $config_dir/matugen.css"
+  fi
+else
+  echo "WARNING: $cache_css not found yet; run matugen / change wallpaper in DMS to generate it." >&2
+fi

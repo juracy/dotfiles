@@ -1,45 +1,363 @@
 /* Cross-device fallback for Logseq Sync; locally provided offline by extras/fonts */
-@import url('https://fonts.googleapis.com/css2?family=Dancing+Script:wght@400..700&family=Playwrite+CU:wght@100..400&display=swap');
+@import url("https://fonts.googleapis.com/css2?family=Dancing+Script:wght@400..700&family=Playwrite+CU:wght@100..400&display=swap");
 
-.dark-theme,
-html[data-theme=dark] {
-  --ct-primary-color: rgb(31, 143, 225);
-  --ct-secondary-color: rgb(130, 130, 130);
+/* Dynamic Matugen palette (--matugen-*) is injected live on desktop by the
+   unpacked `logseq-matugen` plugin (~/.local/share/logseq-matugen/), avoiding
+   Chromium @import caching and hardcoded user paths. On other devices via
+   Logseq Sync (without the plugin), every token cleanly falls back below. */
+
+/* Dark-mode fallback neutral palette + semantic highlights */
+html[data-color][data-theme="dark"],
+html[data-theme="dark"],
+.dark-theme {
+  --ct-fallback-surface: rgb(25, 25, 25);
+  --ct-fallback-surface-hsl: 0 0% 10%;
+  --ct-fallback-surface-lowest: #0d1117;
+  --ct-fallback-surface-lowest-hsl: 216 28% 7%;
+  --ct-fallback-surface-low: rgb(24, 24, 24);
+  --ct-fallback-surface-low-hsl: 0 0% 9%;
+  --ct-fallback-surface-container: rgb(21, 21, 21);
+  --ct-fallback-surface-container-hsl: 0 0% 8%;
+  --ct-fallback-surface-high: #2c323a;
+  --ct-fallback-surface-high-hsl: 214 14% 20%;
+  --ct-fallback-surface-highest: #404b55;
+  --ct-fallback-surface-highest-hsl: 209 14% 29%;
+  --ct-fallback-on-surface: rgb(200, 200, 200);
+  --ct-fallback-on-surface-hsl: 0 0% 78%;
+  --ct-fallback-on-surface-variant: rgb(160, 160, 160);
+  --ct-fallback-on-surface-variant-hsl: 0 0% 63%;
+  --ct-fallback-outline: #6e7681;
+  --ct-fallback-outline-hsl: 215 8% 47%;
+  --ct-fallback-outline-variant: rgb(42, 44, 42);
+  --ct-fallback-outline-variant-hsl: 120 2% 17%;
+  --ct-fallback-primary: rgb(200, 200, 200);
+  --ct-fallback-primary-container: #2c323a;
+  --ct-fallback-on-primary-container: rgb(220, 220, 220);
+  --ct-fallback-secondary: rgb(180, 180, 180);
+  --ct-fallback-tertiary: #d8cfa8;
+  --ct-fallback-accent: rgb(31, 143, 225);
+
   --ct-warning-color: #ff7262;
   --ct-success-color: #0dcf82;
   --ct-highlight-color: #ffc600;
   --ct-italic-color: #d8cfa8;
+  --ct-tag-bg-color: orange;
+  --ct-tag-text-color: black;
+}
+
+/* Light-mode fallback neutral palette + light-contrast semantic highlights */
+html[data-color][data-theme="light"],
+html[data-theme="light"],
+.white-theme,
+.light-theme {
+  --ct-fallback-surface: #fafafa;
+  --ct-fallback-surface-hsl: 0 0% 98%;
+  --ct-fallback-surface-lowest: #ffffff;
+  --ct-fallback-surface-lowest-hsl: 0 0% 100%;
+  --ct-fallback-surface-low: #f3f4f6;
+  --ct-fallback-surface-low-hsl: 220 14% 96%;
+  --ct-fallback-surface-container: #eaecef;
+  --ct-fallback-surface-container-hsl: 216 12% 93%;
+  --ct-fallback-surface-high: #e1e4e8;
+  --ct-fallback-surface-high-hsl: 214 14% 90%;
+  --ct-fallback-surface-highest: #d5d9df;
+  --ct-fallback-surface-highest-hsl: 216 14% 85%;
+  --ct-fallback-on-surface: #1f2328;
+  --ct-fallback-on-surface-hsl: 213 13% 14%;
+  --ct-fallback-on-surface-variant: #57606a;
+  --ct-fallback-on-surface-variant-hsl: 212 10% 38%;
+  --ct-fallback-outline: #8c959f;
+  --ct-fallback-outline-hsl: 212 9% 59%;
+  --ct-fallback-outline-variant: #d0d7de;
+  --ct-fallback-outline-variant-hsl: 210 18% 84%;
+  --ct-fallback-primary: #1f2328;
+  --ct-fallback-primary-container: #e1e4e8;
+  --ct-fallback-on-primary-container: #1f2328;
+  --ct-fallback-secondary: #424a53;
+  --ct-fallback-tertiary: #6b5d3b;
+  --ct-fallback-accent: #0969da;
+
+  --ct-warning-color: #d93829;
+  --ct-success-color: #0a8a55;
+  --ct-highlight-color: #b27800;
+  --ct-italic-color: #6b5d3b;
+  --ct-tag-bg-color: orange;
+  --ct-tag-text-color: black;
+}
+
+/* Shared neutral surface/text/border mapping (Matugen when available, fallback otherwise).
+   Scoped to html, body, and theme containers with higher specificity than Logseq 2.x's
+   `html[data-color=<accent>] body / .dark-theme / .light-theme` rules (which otherwise
+   redeclare --lx-gray-* and --ls-* on body/.dark-theme using Radix slate/mauve/sand).
+   Logseq's native accent (--lx-accent-*, --primary, --ring) is intentionally untouched. */
+html[data-color][data-theme="dark"],
+html[data-color][data-theme="dark"] body,
+html[data-color][data-theme="dark"] .dark-theme,
+html[data-theme="dark"],
+html[data-theme="dark"] body,
+html[data-theme="dark"] .dark-theme,
+html[data-color][data-theme="light"],
+html[data-color][data-theme="light"] body,
+html[data-color][data-theme="light"] .white-theme,
+html[data-color][data-theme="light"] .light-theme,
+html[data-theme="light"],
+html[data-theme="light"] body,
+html[data-theme="light"] .white-theme,
+html[data-theme="light"] .light-theme {
+  /* Resolved Material You neutral tokens (hex) */
+  --ct-surface: var(--matugen-surface, var(--ct-fallback-surface));
+  --ct-surface-lowest: var(--matugen-surface-container-lowest, var(--ct-fallback-surface-lowest));
+  --ct-surface-low: var(--matugen-surface-container-low, var(--ct-fallback-surface-low));
+  --ct-surface-container: var(--matugen-surface-container, var(--ct-fallback-surface-container));
+  --ct-surface-high: var(--matugen-surface-container-high, var(--ct-fallback-surface-high));
+  --ct-surface-highest: var(--matugen-surface-container-highest, var(--ct-fallback-surface-highest));
+  --ct-on-surface: var(--matugen-on-surface, var(--ct-fallback-on-surface));
+  --ct-on-surface-variant: var(--matugen-on-surface-variant, var(--ct-fallback-on-surface-variant));
+  --ct-outline: var(--matugen-outline, var(--ct-fallback-outline));
+  --ct-outline-variant: var(--matugen-outline-variant, var(--ct-fallback-outline-variant));
+  --ct-matugen-primary: var(--matugen-primary, var(--ct-fallback-primary));
+  --ct-matugen-primary-container: var(--matugen-primary-container, var(--ct-fallback-primary-container));
+  --ct-matugen-on-primary-container: var(--matugen-on-primary-container, var(--ct-fallback-on-primary-container));
+  --ct-matugen-secondary: var(--matugen-secondary, var(--ct-fallback-secondary));
+  --ct-matugen-tertiary: var(--matugen-tertiary, var(--ct-fallback-tertiary));
+
+  /* Resolved Material You neutral tokens (HSL triplets for hsl(var(--...)) rules) */
+  --ct-surface-hsl: var(--matugen-surface-hsl, var(--ct-fallback-surface-hsl));
+  --ct-surface-lowest-hsl: var(--matugen-surface-container-lowest-hsl, var(--ct-fallback-surface-lowest-hsl));
+  --ct-surface-low-hsl: var(--matugen-surface-container-low-hsl, var(--ct-fallback-surface-low-hsl));
+  --ct-surface-container-hsl: var(--matugen-surface-container-hsl, var(--ct-fallback-surface-container-hsl));
+  --ct-surface-high-hsl: var(--matugen-surface-container-high-hsl, var(--ct-fallback-surface-high-hsl));
+  --ct-surface-highest-hsl: var(--matugen-surface-container-highest-hsl, var(--ct-fallback-surface-highest-hsl));
+  --ct-on-surface-hsl: var(--matugen-on-surface-hsl, var(--ct-fallback-on-surface-hsl));
+  --ct-on-surface-variant-hsl: var(--matugen-on-surface-variant-hsl, var(--ct-fallback-on-surface-variant-hsl));
+  --ct-outline-hsl: var(--matugen-outline-hsl, var(--ct-fallback-outline-hsl));
+  --ct-outline-variant-hsl: var(--matugen-outline-variant-hsl, var(--ct-fallback-outline-variant-hsl));
+
+  /* Typography */
   /* Switch between "Playwrite CU" (~1.05em) and "Dancing Script" (~1.25em) */
   --ct-italic-font-family: "Playwrite CU", cursive;
   --ct-italic-font-size: 1.05em;
-  --ls-primary-background-color: rgb(25, 25, 25);
-  --ls-secondary-background-color: rgb(24, 24, 24);
-  --ls-tertiary-background-color: rgb(21, 21, 21);
-  --ls-quaternary-background-color: #404b55;
-  --ls-primary-text-color: rgb(160, 160, 160);
-  --ls-secondary-text-color: rgb(200, 200, 200);
-  --ct-bold-color: rgb(160, 160, 160);
-  --ct-bold-color-transparent: rgba(36, 35, 33);
-  --ls-link-text-color: var(--ct-primary-color);
-  --ls-link-ref-text-color: var(--ct-primary-color);
-  --ls-link-ref-text-hover-color: var(--ct-secondary-color);
-  --ls-active-primary-color: var(--ct-primary-color);
-  --ls-active-secondary-color: var(--ct-secondary-color);
-  --ls-external-link-color: var(--ct-secondary-color);
-  --ct-bullet-closed-color: #555;
-  --ct-block-arrow-color: rgb(165, 165, 165);
-  --ct-page-reference-color: var(--ls-active-primary-color);
-  --ls-icon-color: var(--ls-primary-text-color);
-  --ct-block-reference-background: rgba(16, 107, 163, 0.2);
-  --ct-block-reference-background-hover: rgba(42, 48, 48);
+
+  /* Logseq 2.x Tailwind/shadcn neutral surface tokens (HSL triplets) */
+  --background: var(--ct-surface-hsl);
+  --foreground: var(--ct-on-surface-hsl);
+  --card: var(--ct-surface-low-hsl);
+  --card-foreground: var(--ct-on-surface-hsl);
+  --popover: var(--ct-surface-container-hsl);
+  --popover-foreground: var(--ct-on-surface-hsl);
+  --secondary: var(--ct-surface-high-hsl);
+  --secondary-foreground: var(--ct-on-surface-hsl);
+  --muted: var(--ct-surface-container-hsl);
+  --muted-foreground: var(--ct-on-surface-variant-hsl);
+  --border: var(--ct-outline-variant-hsl);
+  --input: var(--ct-surface-high-hsl);
+
+  /* Radix base gray scale (--rx-gray-*) used directly across Logseq 2.x UI */
+  --rx-gray-01: var(--ct-surface);
+  --rx-gray-02: var(--ct-surface-low);
+  --rx-gray-03: var(--ct-surface-container);
+  --rx-gray-04: var(--ct-surface-high);
+  --rx-gray-05: var(--ct-surface-highest);
+  --rx-gray-06: var(--ct-outline-variant);
+  --rx-gray-07: color-mix(in srgb, var(--ct-outline) 55%, var(--ct-outline-variant));
+  --rx-gray-08: var(--ct-outline);
+  --rx-gray-09: var(--ct-outline);
+  --rx-gray-10: color-mix(in srgb, var(--ct-on-surface-variant) 75%, var(--ct-outline));
+  --rx-gray-11: var(--ct-on-surface-variant);
+  --rx-gray-12: var(--ct-on-surface);
+
+  --rx-gray-01-hsl: var(--ct-surface-hsl);
+  --rx-gray-02-hsl: var(--ct-surface-low-hsl);
+  --rx-gray-03-hsl: var(--ct-surface-container-hsl);
+  --rx-gray-04-hsl: var(--ct-surface-high-hsl);
+  --rx-gray-05-hsl: var(--ct-surface-highest-hsl);
+  --rx-gray-06-hsl: var(--ct-outline-variant-hsl);
+  --rx-gray-07-hsl: var(--ct-outline-variant-hsl);
+  --rx-gray-08-hsl: var(--ct-outline-hsl);
+  --rx-gray-09-hsl: var(--ct-outline-hsl);
+  --rx-gray-10-hsl: var(--ct-on-surface-variant-hsl);
+  --rx-gray-11-hsl: var(--ct-on-surface-variant-hsl);
+  --rx-gray-12-hsl: var(--ct-on-surface-hsl);
+
+  --rx-gray-01-alpha: color-mix(in srgb, var(--ct-on-surface) 2%, transparent);
+  --rx-gray-02-alpha: color-mix(in srgb, var(--ct-on-surface) 4%, transparent);
+  --rx-gray-03-alpha: color-mix(in srgb, var(--ct-on-surface) 6%, transparent);
+  --rx-gray-04-alpha: color-mix(in srgb, var(--ct-on-surface) 10%, transparent);
+  --rx-gray-05-alpha: color-mix(in srgb, var(--ct-on-surface) 14%, transparent);
+  --rx-gray-06-alpha: color-mix(in srgb, var(--ct-outline) 35%, transparent);
+  --rx-gray-07-alpha: color-mix(in srgb, var(--ct-outline) 50%, transparent);
+  --rx-gray-08-alpha: color-mix(in srgb, var(--ct-outline) 70%, transparent);
+  --rx-gray-09-alpha: color-mix(in srgb, var(--ct-outline) 80%, transparent);
+  --rx-gray-10-alpha: color-mix(in srgb, var(--ct-on-surface-variant) 75%, transparent);
+  --rx-gray-11-alpha: color-mix(in srgb, var(--ct-on-surface-variant) 88%, transparent);
+  --rx-gray-12-alpha: color-mix(in srgb, var(--ct-on-surface) 95%, transparent);
+
+  /* Logseq layer gray scale (--lx-gray-*) */
+  --lx-gray-01: var(--rx-gray-01);
+  --lx-gray-02: var(--rx-gray-02);
+  --lx-gray-03: var(--rx-gray-03);
+  --lx-gray-04: var(--rx-gray-04);
+  --lx-gray-05: var(--rx-gray-05);
+  --lx-gray-06: var(--rx-gray-06);
+  --lx-gray-07: var(--rx-gray-07);
+  --lx-gray-08: var(--rx-gray-08);
+  --lx-gray-09: var(--rx-gray-09);
+  --lx-gray-10: var(--rx-gray-10);
+  --lx-gray-11: var(--rx-gray-11);
+  --lx-gray-12: var(--rx-gray-12);
+
+  --lx-gray-01-alpha: var(--rx-gray-01-alpha);
+  --lx-gray-02-alpha: var(--rx-gray-02-alpha);
+  --lx-gray-03-alpha: var(--rx-gray-03-alpha);
+  --lx-gray-04-alpha: var(--rx-gray-04-alpha);
+  --lx-gray-05-alpha: var(--rx-gray-05-alpha);
+  --lx-gray-06-alpha: var(--rx-gray-06-alpha);
+  --lx-gray-07-alpha: var(--rx-gray-07-alpha);
+  --lx-gray-08-alpha: var(--rx-gray-08-alpha);
+  --lx-gray-09-alpha: var(--rx-gray-09-alpha);
+  --lx-gray-10-alpha: var(--rx-gray-10-alpha);
+  --lx-gray-11-alpha: var(--rx-gray-11-alpha);
+  --lx-gray-12-alpha: var(--rx-gray-12-alpha);
+
+  /* Classic & hybrid Logseq --ls-* surfaces & panels */
+  --ls-primary-background-color: var(--ct-surface);
+  --ls-secondary-background-color: var(--ct-surface-low);
+  --ls-tertiary-background-color: var(--ct-surface-container);
+  --ls-quaternary-background-color: var(--ct-surface-high);
+  --color-level-1: var(--ct-surface-low);
+  --color-level-2: var(--ct-surface-container);
+  --color-level-3: var(--ct-surface-high);
+  --color-level-4: var(--ct-surface-highest);
+  --color-level-5: var(--ct-outline-variant);
+  --color-level-6: var(--ct-outline);
+  --ls-wb-text-color-default: var(--ct-on-surface);
+  --ls-left-sidebar-bg-color: var(--ct-surface-low);
+  --ls-left-sidebar-text-color: var(--ct-on-surface);
+  --ls-left-sidebar-nav-btn-bg-color: var(--ct-surface-container);
+  --ls-header-button-background: var(--ct-surface-container);
+  --ls-search-background-color: var(--ct-surface-container);
+  --ls-menu-hover-color: var(--ct-surface-high);
+  --ls-a-chosen-bg: var(--ct-surface-high);
+  --ls-table-tr-even-background-color: var(--ct-surface-low);
   --ls-page-properties-background-color: var(--ls-tertiary-background-color);
-  --ls-scrollbar-foreground-color: var(--ls-secondary-background-color);
-  --ct-kbd-bg-color: #0d1117;
-  --ct-kbd-border-color: #6e7681;
-  --ls-border-color: rgb(32, 33, 30);
+  --ls-block-properties-background-color: var(--ls-tertiary-background-color);
+  --ls-page-blockquote-bg-color: var(--ls-secondary-background-color);
+  --ls-page-inline-code-bg-color: var(--ct-surface-container);
+  --ls-page-inline-code-color: var(--ct-matugen-tertiary);
+  --ls-scrollbar-background-color: transparent;
+  --ls-scrollbar-foreground-color: var(--ct-surface-highest);
+  --ls-scrollbar-thumb-hover-color: var(--ct-outline);
+  --ct-kbd-bg-color: var(--ct-surface-lowest);
+  --ct-kbd-border-color: var(--ct-outline);
   /* Will be used if backdrop-filter not supported */
-  --ct-header-bg-color: #272c35ee;
-  --ls-selection-color: rgb(29, 59, 30);
+  --ct-header-bg-color: color-mix(in srgb, var(--ct-surface-low) 92%, transparent);
+
+  /* Text & icons */
+  --ls-primary-text-color: var(--ct-on-surface);
+  --ls-secondary-text-color: var(--ct-on-surface-variant);
+  --ls-title-text-color: var(--ct-matugen-primary);
+  --ls-head-text-color: var(--ct-matugen-primary);
+  --ls-icon-color: var(--ct-on-surface-variant);
+  --ls-page-blockquote-color: var(--ct-on-surface-variant);
+  --ct-bold-color: var(--ct-on-surface);
+  --ct-bold-color-transparent: color-mix(in srgb, var(--ct-surface-container) 85%, transparent);
+
+  /* Borders, guidelines & bullets */
+  --ls-border-color: var(--ct-outline-variant);
+  --ls-secondary-border-color: var(--ct-outline-variant);
+  --ls-guideline-color: var(--ct-outline-variant);
+  --ls-block-bullet-color: var(--ct-outline);
+  --ls-block-bullet-border-color: var(--ct-matugen-primary-container);
+  --ct-bullet-closed-color: var(--ct-matugen-primary-container);
+  --ct-block-arrow-color: var(--ct-on-surface-variant);
+}
+
+/* Matugen expressive accents on structure/headings/sidebar while keeping
+   Logseq's native --lx-accent-* for links, checkboxes, buttons, and selections */
+.ls-page-title-container,
+h1.title,
+h1.title input,
+.ls-block h1,
+.ls-block h2 {
+  color: var(--ct-matugen-primary);
+}
+
+.ls-block h3,
+.ls-block h4 {
+  color: var(--ct-matugen-secondary);
+}
+
+.ls-block h5,
+.ls-block h6 {
+  color: var(--ct-matugen-tertiary);
+}
+
+.left-sidebar-inner a.item.active,
+.left-sidebar-inner a.item.active:hover {
+  background-color: color-mix(in srgb, var(--ct-matugen-primary-container) 65%, var(--ct-surface-low));
+  color: var(--ct-matugen-on-primary-container);
+}
+
+.left-sidebar-inner .sidebar-content-group-inner > .hd {
+  color: var(--ct-matugen-secondary);
+}
+
+.cp__header {
+  background-color: var(--ct-surface-low);
+  border-bottom: 1px solid var(--ct-outline-variant);
+}
+
+blockquote {
+  border-left-color: var(--ct-matugen-primary);
+}
+
+:not(pre) > code {
+  background-color: var(--ct-surface-container);
+  color: var(--ct-matugen-tertiary);
+  border: 1px solid var(--ct-outline-variant);
+}
+
+/* Override Logseq's hardcoded teal popover/dropdown surface when data-color="logseq" */
+html[data-theme="dark"][data-color="logseq"] .ui__popover-content,
+html[data-theme="dark"][data-color="logseq"] .ui__select-content,
+html[data-theme="dark"][data-color="logseq"] .ui__dropdown-menu-content,
+html[data-theme="dark"][data-color="logseq"] .ui__dropdown-menu-sub-content,
+html[data-theme="dark"][data-color="logseq"] .ui__context-menu-sub-content {
+  --muted: var(--ct-surface-container-hsl);
+  --accent: var(--ct-surface-high-hsl);
+}
+
+/* Accent-derived Logseq tokens scoped to body / theme container so non-"logseq"
+   accent colors (which declare --lx-accent-* on body/.dark-theme/.light-theme)
+   resolve accurately alongside the default "logseq" accent. */
+html[data-color][data-theme="dark"] body,
+html[data-color][data-theme="dark"] .dark-theme,
+html[data-theme="dark"] body,
+html[data-color][data-theme="light"] body,
+html[data-color][data-theme="light"] .white-theme,
+html[data-color][data-theme="light"] .light-theme,
+html[data-theme="light"] body {
+  --ct-primary-color: var(--lx-accent-11, var(--ct-fallback-accent));
+  --ct-secondary-color: var(--ct-on-surface-variant);
+  --ls-link-text-color: var(--lx-accent-11, var(--ct-fallback-accent));
+  --ls-link-text-hover-color: var(--lx-accent-12, var(--ct-fallback-accent));
+  --ls-link-ref-text-color: var(--lx-accent-11, var(--ct-fallback-accent));
+  --ls-link-ref-text-hover-color: var(--lx-accent-12, var(--ct-fallback-accent));
+  --ls-active-primary-color: var(--lx-accent-11, var(--ct-fallback-accent));
+  --ls-active-secondary-color: var(--lx-accent-09, var(--ct-fallback-accent));
+  --ls-external-link-color: var(--lx-accent-10, var(--ct-on-surface-variant));
+  --ct-page-reference-color: var(--ls-active-primary-color);
+  --ls-page-blockquote-border-color: var(--lx-accent-08, var(--ct-primary-color));
+  --ls-page-checkbox-color: var(--lx-accent-09, var(--ct-primary-color));
+  --ls-page-checkbox-border-color: var(--lx-accent-08, var(--ct-outline));
+  --ls-cloze-text-color: var(--lx-accent-11, var(--ct-primary-color));
+  --ls-block-highlight-color: color-mix(in srgb, var(--lx-accent-09, var(--ct-fallback-accent)) 16%, var(--ct-surface-container));
+  --ct-block-reference-background: color-mix(in srgb, var(--lx-accent-09, var(--ct-fallback-accent)) 18%, transparent);
+  --ct-block-reference-background-hover: color-mix(in srgb, var(--lx-accent-09, var(--ct-fallback-accent)) 30%, transparent);
+  --ls-selection-background-color: color-mix(in srgb, var(--lx-accent-09, var(--ct-fallback-accent)) 30%, transparent);
+  --ls-selection-color: var(--ls-selection-background-color);
+  --ls-page-mark-bg-color: color-mix(in srgb, var(--ct-highlight-color) 28%, transparent);
+  --ls-page-mark-color: var(--ls-primary-text-color);
 }
 
 code,
@@ -50,11 +368,11 @@ samp {
   font-size: 0.8em;
 }
 
-:not(pre)>code,
+:not(pre) > code,
 .CodeMirror {
-	font-family:"Iosevka Light";
-	font-feature-settings: normal;
-    font-size: 120%;
+  font-family: "Iosevka Light";
+  font-feature-settings: normal;
+  font-size: 120%;
 }
 
 div.macro { display: inline-block; }
@@ -71,8 +389,8 @@ div.macro { display: inline-block; }
 }
 
 a.tag[data-ref] {
-  background-color: orange;
-  color: black;
+  background-color: var(--ct-tag-bg-color);
+  color: var(--ct-tag-text-color);
 }
 
 div:has(> [data-testid=v2-table-container]) {
@@ -85,7 +403,7 @@ kbd {
   line-height: 10px;
   vertical-align: middle;
   background-color: var(--ct-kbd-bg-color);
-  border-bottom-color: var(--ct-kbd-border-color);
+  color: var(--ls-primary-text-color);
   border: 1px solid var(--ct-kbd-border-color);
   border-radius: 6px;
   box-shadow: inset 0 -1px 0 var(--ct-kbd-border-color);
